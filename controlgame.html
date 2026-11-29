@@ -47,18 +47,15 @@
   button { font-family: inherit; cursor: pointer; }
   button:disabled { cursor: not-allowed; }
 
-  /* Halaman: pusatkan panel secara horizontal & vertikal */
   .page {
     min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 20px;
-    /* lapisan teal agar panel & teks tetap terbaca di atas lapisan1.webp */
     background: linear-gradient(180deg, rgba(11, 42, 46, 0.55) 0%, rgba(3, 60, 71, 0.65) 100%);
   }
 
-  /* Panel utama — meniru kotak utama Public Display: border emas, background teal pekat, rounded 22px */
   .main-panel {
     width: 100%;
     max-width: 1240px;
@@ -79,7 +76,6 @@
     overflow-y: auto;
   }
 
-  /* Header dalam panel */
   .panel-header {
     text-align: center;
     padding-bottom: 14px;
@@ -94,7 +90,6 @@
     margin: 0;
   }
 
-  /* Layout grid di dalam panel */
   .layout {
     display: grid;
     grid-template-columns: 300px 1fr 260px;
@@ -110,7 +105,6 @@
   }
   .col { display: flex; flex-direction: column; gap: 18px; }
 
-  /* Section */
   .section-label {
     font-size: 10px;
     font-weight: 700;
@@ -120,10 +114,9 @@
     margin-bottom: 10px;
   }
 
-  /* Team list */
   .team-list { display: flex; flex-direction: column; }
   .team-item {
-    display: flex; align-items: center; gap: 10px;
+    display: flex; align-items: flex-start; gap: 10px;
     padding: 10px 0; border-bottom: 1px solid var(--line);
   }
   .team-item:last-child { border-bottom: 0; }
@@ -140,9 +133,8 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .team-rank { font-size: 11px; font-weight: 700; color: var(--gold); margin-left: 6px; }
-  .team-actions { display: flex; gap: 4px; }
+  .team-actions { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
 
-  /* Buttons */
   .btn {
     display: inline-flex; align-items: center; justify-content: center;
     gap: 6px; padding: 7px 12px; font-size: 12px; font-weight: 600;
@@ -162,18 +154,17 @@
   .btn-sm { padding: 5px 9px; font-size: 11px; }
   .btn:disabled { opacity: 0.35; }
 
-  /* Picker */
   .picker { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .picker-btn {
     padding: 8px 6px; font-size: 12px; font-weight: 600;
     background: transparent; color: var(--text-dim);
     border: 1px solid var(--line); border-radius: 6px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .picker-btn:hover:not(:disabled) { color: var(--text); border-color: var(--line-strong); }
   .picker-btn.is-active { background: var(--gold); color: #1A1A1A; border-color: var(--gold); }
   .picker-btn:disabled { opacity: 0.3; }
 
-  /* Direction */
   .dpad {
     display: grid; grid-template-columns: repeat(3, 1fr);
     gap: 6px; max-width: 200px;
@@ -196,7 +187,6 @@
     color: var(--text-mute); font-weight: 700;
   }
 
-  /* Actions */
   .action-stack { display: flex; flex-direction: column; gap: 8px; }
   .toggle {
     display: flex; align-items: center; gap: 8px;
@@ -204,7 +194,6 @@
   }
   .toggle input { width: 14px; height: 14px; accent-color: var(--gold); cursor: pointer; }
 
-  /* Preview */
   .preview-frame {
     width: 100%; max-width: 480px; margin: 0 auto;
     aspect-ratio: 1 / 1; padding: 6px;
@@ -221,6 +210,8 @@
   .start-cell { width: 94%; height: 94%; border-radius: 4px; background: rgba(88, 146, 186, 0.24); border: 1.5px solid var(--gold); display: flex; align-items: center; justify-content: center; }
   .finish-cell { width: 94%; height: 94%; border-radius: 4px; background: linear-gradient(180deg, #22A05A 0%, #166534 100%); border: 1.5px solid #14532D; display: flex; align-items: center; justify-content: center; }
   .flag-svg { width: 70%; height: 70%; }
+  /* Animasi lompat — sekarang dipakai sebagai animasi LOOP
+     hanya untuk maskot yang aktif. */
   @keyframes mascotHop {
     0%   { transform: translateY(0) scale(1); }
     35%  { transform: translateY(-38%) scale(1.06); }
@@ -228,7 +219,6 @@
     100% { transform: translateY(0) scale(1); }
   }
 
-  /* Rank list */
   .rank-list { display: flex; flex-direction: column; gap: 0; }
   .rank-item {
     display: flex; align-items: center; gap: 10px;
@@ -241,10 +231,8 @@
   .rank-avatar { width: 22px; height: 22px; object-fit: contain; }
   .rank-empty { font-size: 12px; color: var(--text-mute); padding: 6px 0; }
 
-  /* Message */
   .msg { font-size: 11px; color: var(--text-dim); min-height: 16px; margin-top: 10px; }
 
-  /* Login */
   .login-wrap {
     min-height: 100vh; display: flex; align-items: center; justify-content: center;
     padding: 20px;
@@ -288,7 +276,6 @@
   .input:focus { border-color: var(--gold); background: var(--field-focus); }
   .login-error { display: none; margin-top: 10px; font-size: 12px; color: #F0A098; }
 
-  /* Modal */
   .modal-backdrop {
     position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
     display: none; align-items: center; justify-content: center;
@@ -346,7 +333,6 @@
   <div class="page">
     <div class="main-panel">
 
-      <!-- Header dalam panel -->
       <div class="panel-header">
         <h1 class="title">CONTROLLER DASHBOARD</h1>
       </div>
@@ -438,12 +424,36 @@
   </div>
 </div>
 
+<!-- ============ MODAL UBAH NAMA TIM ============ -->
+<div id="renameModal" class="modal-backdrop">
+  <div class="modal">
+    <h2>Ubah Nama Tim</h2>
+    <div id="renameModalTeam" class="modal-sub">—</div>
+    <div style="margin-top:16px;">
+      <label style="display:block; font-size:10px; font-weight:700; letter-spacing:0.14em; color:var(--text-mute); text-transform:uppercase; margin-bottom:6px;">Nama Baru</label>
+      <input id="renameInput" type="text" class="input" maxlength="40" placeholder="Contoh: Tim PIK-R">
+      <div id="renameError" style="display:none; margin-top:8px; font-size:12px; color:#F0A098;">Nama tidak boleh kosong.</div>
+    </div>
+    <div class="modal-actions">
+      <button id="renameCancel" class="btn btn-outline">Batal</button>
+      <button id="renameConfirm" class="btn btn-primary">Simpan</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const STORAGE_KEY = 'gemaraya_maze_public_display_state_v4';
 const BROADCAST_CHANNEL_NAME = 'gemaraya-maze-sync';
 const CONTROLLER_PASS = 'genre123';
 const SESSION_KEY = 'gemaraya_controller_auth_v1';
 const TEAM_IDS = ['TEAM_A', 'TEAM_B', 'TEAM_C', 'TEAM_D'];
+
+const DEFAULT_TEAM_NAMES = {
+  TEAM_A: 'Tim A',
+  TEAM_B: 'Tim B',
+  TEAM_C: 'Tim C',
+  TEAM_D: 'Tim D',
+};
 
 const START_GATES = {
   "START 1": { id:"START 1", shortLabel:"S1", row:14, col:1 },
@@ -477,10 +487,10 @@ const GRID = [
 const ROWS = 15, COLS = 15;
 
 const TEAM_META = {
-  TEAM_A: { name:'Tim A' },
-  TEAM_B: { name:'Tim B' },
-  TEAM_C: { name:'Tim C' },
-  TEAM_D: { name:'Tim D' },
+  TEAM_A: { name: DEFAULT_TEAM_NAMES.TEAM_A },
+  TEAM_B: { name: DEFAULT_TEAM_NAMES.TEAM_B },
+  TEAM_C: { name: DEFAULT_TEAM_NAMES.TEAM_C },
+  TEAM_D: { name: DEFAULT_TEAM_NAMES.TEAM_D },
 };
 const TEAM_COLORS = {
   TEAM_A: '#E04836',
@@ -498,11 +508,12 @@ let channel = null;
 let connTimer = null;
 let modalTeamId = null;
 let modalSelectedGate = null;
+let renameTargetTeamId = null;
 
 function createEmptyTeam(id) {
   return {
     teamId: id,
-    teamName: TEAM_META[id].name,
+    teamName: DEFAULT_TEAM_NAMES[id],
     primaryColor: TEAM_COLORS[id],
     selectedStart: null,
     currentPosition: null,
@@ -527,6 +538,11 @@ function createEmptyState() {
     finishOrder: [],
     updatedAt: new Date().toISOString(),
   };
+}
+
+function teamDisplayName(teamId) {
+  const t = state.teams[teamId];
+  return (t && t.teamName && t.teamName.trim()) ? t.teamName : DEFAULT_TEAM_NAMES[teamId];
 }
 
 function isAuthed() { return sessionStorage.getItem(SESSION_KEY) === '1'; }
@@ -581,9 +597,11 @@ function mergeIncoming(incoming) {
       const t = incoming.teams[id];
       if (!t) return;
       const placed = !!t.isPlaced && !!t.currentPosition;
+      const incomingName = typeof t.teamName === 'string' && t.teamName.trim() ? t.teamName.trim() : DEFAULT_TEAM_NAMES[id];
       next.teams[id] = {
         ...next.teams[id],
         ...t,
+        teamName: incomingName,
         isPlaced: placed,
         currentPosition: placed ? t.currentPosition : null,
         selectedStart: placed ? t.selectedStart : null,
@@ -629,12 +647,13 @@ function renderTeamSetup() {
     row.innerHTML = `
       <img src="${MASCOT_SRC[id]}" alt="" class="team-avatar">
       <div class="team-body">
-        <div class="team-name">${TEAM_META[id].name}${t.rank ? `<span class="team-rank">#${t.rank}</span>` : ''}</div>
+        <div class="team-name">${teamDisplayName(id)}${t.rank ? `<span class="team-rank">#${t.rank}</span>` : ''}</div>
         <div class="team-meta">${meta}</div>
-      </div>
-      <div class="team-actions">
-        <button data-place="${id}" class="btn btn-outline btn-sm">${t.isPlaced ? 'Ganti' : 'Tempatkan'}</button>
-        ${t.isPlaced ? `<button data-unplace="${id}" class="btn btn-ghost btn-sm" title="Lepas dari START" aria-label="Lepas">✕</button>` : ''}
+        <div class="team-actions">
+          <button data-place="${id}" class="btn btn-outline btn-sm">${t.isPlaced ? 'Ganti START' : 'Tempatkan'}</button>
+          <button data-rename="${id}" class="btn btn-ghost btn-sm" title="Ubah nama tim">Ubah Nama</button>
+          ${t.isPlaced ? `<button data-unplace="${id}" class="btn btn-ghost btn-sm" title="Lepas dari START" aria-label="Lepas">✕</button>` : ''}
+        </div>
       </div>
     `;
     wrap.appendChild(row);
@@ -644,6 +663,9 @@ function renderTeamSetup() {
   });
   wrap.querySelectorAll('[data-unplace]').forEach(btn => {
     btn.onclick = () => unplaceTeam(btn.dataset.unplace);
+  });
+  wrap.querySelectorAll('[data-rename]').forEach(btn => {
+    btn.onclick = () => openRenameModal(btn.dataset.rename);
   });
 }
 
@@ -656,7 +678,8 @@ function renderActivePicker() {
     const btn = document.createElement('button');
     btn.className = 'picker-btn' + (active ? ' is-active' : '');
     btn.disabled = !t.isPlaced;
-    btn.textContent = TEAM_META[id].name;
+    btn.textContent = teamDisplayName(id);
+    btn.title = teamDisplayName(id);
     btn.onclick = () => {
       sendCommand({ type:'SET_ACTIVE_TEAM', teamId:id });
       state.activeTeamId = id;
@@ -669,8 +692,8 @@ function renderActivePicker() {
 function renderMoveButtons() {
   const active = state.activeTeamId ? state.teams[state.activeTeamId] : null;
   document.querySelectorAll('[data-dir]').forEach(b => {
-    const blocked = !active || !active.isPlaced
-      || state.gameStatus === 'FINISHED'
+    const blocked = !active
+      || !active.isPlaced
       || state.gameStatus === 'ENDED'
       || active.teamStatus === 'Selesai';
     b.disabled = blocked;
@@ -682,6 +705,13 @@ function syncToggle() {
   if (cb) cb.checked = !!state.deductMoveOnBlocked;
 }
 
+// =========================================================
+// renderPreview — REVISI UTAMA
+// Animasi lompat HANYA dipasang pada maskot dengan
+// teamId === state.activeTeamId. Animasi berjalan terus
+// (loop) selama tim itu menjadi tim aktif, tidak peduli
+// apakah sedang bergerak atau tidak.
+// =========================================================
 function renderPreview() {
   const gridEl = document.getElementById('previewGrid');
   gridEl.style.gridTemplateColumns = `repeat(${COLS}, minmax(0,1fr))`;
@@ -699,7 +729,6 @@ function renderPreview() {
   const finishByCoord = new Map();
   Object.values(FINISH_TARGETS).forEach(f => finishByCoord.set(`${f.row},${f.col}`, f));
 
-  // Precompute gate ids yang sudah ditinggalkan
   const abandonedGateIds = new Set();
   TEAM_IDS.forEach(id => {
     const t = state.teams[id];
@@ -708,6 +737,7 @@ function renderPreview() {
     }
   });
 
+  // Render sel-sel papan (tembok, START, FINISH, bendera)
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       const cell = GRID[r][c];
@@ -719,7 +749,6 @@ function renderPreview() {
 
       if (startByCoord.has(key)) {
         const gate = startByCoord.get(key);
-        // REVISI: bila gate sudah ditinggalkan, JANGAN gambar apa pun (petak lorong normal).
         if (!abandonedGateIds.has(gate.id)) {
           div.innerHTML += `<div class="start-cell"><span style="font-size:7px;font-weight:900;color:#033C47">${gate.shortLabel}</span></div>`;
         }
@@ -744,22 +773,39 @@ function renderPreview() {
     }
   }
 
+  // Render maskot
   TEAM_IDS.forEach(id => {
     const t = state.teams[id];
     if (!t.isPlaced || !t.currentPosition) return;
+
+    const isActive = state.activeTeamId === t.teamId;
+
+    // Wrapper utama untuk posisi — TIDAK memuat animasi
+    // agar `left/top` tetap menjadi posisi absolut statis.
     const el = document.createElement('div');
     el.style.position = 'absolute';
     el.style.width = `${100 / COLS}%`;
     el.style.height = `${100 / ROWS}%`;
     el.style.left = `${(t.currentPosition.col / COLS) * 100}%`;
     el.style.top = `${(t.currentPosition.row / ROWS) * 100}%`;
-    el.style.zIndex = state.activeTeamId === t.teamId ? 15 : 10;
+    el.style.zIndex = isActive ? 15 : 10;
     el.style.transition = 'left 130ms linear, top 130ms linear';
-    el.innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;animation:mascotHop 130ms ease-in-out;">
-      <div style="width:86%;height:86%;border-radius:50%;background:#FFF4C9;border:2px solid #F4C430;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(11,42,46,.4)">
-        <img src="${MASCOT_SRC[t.teamId]}" style="width:100%;height:100%;object-fit:contain" alt="">
+    el.style.pointerEvents = 'none';
+
+    // Inner wrapper (hop):
+    // - isActive  → animasi mascotHop infinite (loop terus-menerus)
+    // - non-active → animation: none (diam)
+    const hopStyle = isActive
+      ? 'animation: mascotHop 650ms ease-in-out infinite; will-change: transform;'
+      : 'animation: none;';
+
+    el.innerHTML = `
+      <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;${hopStyle}">
+        <div style="width:86%;height:86%;border-radius:50%;background:#FFF4C9;border:2px solid #F4C430;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(11,42,46,.4);${isActive ? 'outline:2px solid rgba(244,196,48,0.65);' : ''}">
+          <img src="${MASCOT_SRC[t.teamId]}" style="width:100%;height:100%;object-fit:contain" alt="">
+        </div>
       </div>
-    </div>`;
+    `;
     gridEl.appendChild(el);
   });
 }
@@ -785,7 +831,7 @@ function renderRankList() {
       <span class="rank-num">#${rank}</span>
       <img src="${MASCOT_SRC[teamId]}" alt="" class="rank-avatar">
       <div style="flex:1; min-width:0;">
-        <div class="rank-name">${TEAM_META[teamId].name}</div>
+        <div class="rank-name">${teamDisplayName(teamId)}</div>
         <div class="rank-sub">${LABELS[rank] || ''}</div>
       </div>
     `;
@@ -806,7 +852,7 @@ function closeStartModal() {
 }
 function renderStartModal() {
   if (!modalTeamId) return;
-  document.getElementById('startModalTeam').textContent = `Untuk ${TEAM_META[modalTeamId].name}`;
+  document.getElementById('startModalTeam').textContent = `Untuk ${teamDisplayName(modalTeamId)}`;
   const options = document.getElementById('startOptions');
   options.innerHTML = '';
   Object.keys(START_GATES).forEach(gateKey => {
@@ -818,7 +864,7 @@ function renderStartModal() {
     btn.disabled = occupied;
     btn.innerHTML = `
       <div class="opt-name">${gateKey}</div>
-      <div class="opt-meta">${occupied ? `Dipakai ${TEAM_META[otherTeam].name}` : (isSelected ? 'Dipilih' : 'Tersedia')}</div>
+      <div class="opt-meta">${occupied ? `Dipakai ${teamDisplayName(otherTeam)}` : (isSelected ? 'Dipilih' : 'Tersedia')}</div>
     `;
     btn.onclick = () => {
       if (occupied) return;
@@ -836,11 +882,49 @@ document.getElementById('modalConfirm').onclick = () => {
   closeStartModal();
 };
 
+function openRenameModal(teamId) {
+  renameTargetTeamId = teamId;
+  const input = document.getElementById('renameInput');
+  input.value = teamDisplayName(teamId);
+  document.getElementById('renameModalTeam').textContent = `Untuk ${teamDisplayName(teamId)}`;
+  document.getElementById('renameError').style.display = 'none';
+  document.getElementById('renameModal').classList.add('is-open');
+  setTimeout(() => { try { input.focus(); input.select(); } catch (e) {} }, 0);
+}
+function closeRenameModal() {
+  document.getElementById('renameModal').classList.remove('is-open');
+  renameTargetTeamId = null;
+}
+document.getElementById('renameCancel').onclick = () => closeRenameModal();
+document.getElementById('renameConfirm').onclick = () => {
+  if (!renameTargetTeamId) return;
+  const raw = document.getElementById('renameInput').value;
+  const newName = (raw || '').trim();
+  if (!newName) {
+    document.getElementById('renameError').style.display = 'block';
+    return;
+  }
+  commitRenameTeam(renameTargetTeamId, newName);
+  closeRenameModal();
+};
+document.getElementById('renameInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('renameConfirm').click();
+});
+
+function commitRenameTeam(teamId, newName) {
+  if (!state.teams[teamId]) return;
+  const safeName = newName.slice(0, 40);
+  state.teams[teamId] = { ...state.teams[teamId], teamName: safeName };
+  sendCommand({ type:'RENAME_TEAM', teamId, teamName: safeName });
+  renderAll();
+  setMsg(`Nama tim diperbarui menjadi "${safeName}".`);
+}
+
 function placeTeam(teamId, gateKey) {
   const gate = START_GATES[gateKey];
   if (!gate) return;
   const other = TEAM_IDS.find(id => id !== teamId && state.teams[id].isPlaced && state.teams[id].selectedStart === gateKey);
-  if (other) { setMsg(`START ${gateKey} sudah dipakai ${TEAM_META[other].name}.`, true); return; }
+  if (other) { setMsg(`START ${gateKey} sudah dipakai ${teamDisplayName(other)}.`, true); return; }
 
   state.teams[teamId] = {
     ...state.teams[teamId],
@@ -853,17 +937,18 @@ function placeTeam(teamId, gateKey) {
   };
   sendCommand({ type:'ASSIGN_TEAM_CONFIG', teamId, selectedStart: gateKey, currentPosition:{ row: gate.row, col: gate.col }, moveCount: 0, teamStatus: 'Menunggu Giliran', isPlaced: true });
   renderAll();
-  setMsg(`${TEAM_META[teamId].name} ditempatkan di ${gateKey}.`);
+  setMsg(`${teamDisplayName(teamId)} ditempatkan di ${gateKey}.`);
 }
 
 function unplaceTeam(teamId) {
-  state.teams[teamId] = { ...createEmptyTeam(teamId) };
+  const preservedName = teamDisplayName(teamId);
+  state.teams[teamId] = { ...createEmptyTeam(teamId), teamName: preservedName };
   if (state.activeTeamId === teamId) state.activeTeamId = null;
   state.finishOrder = (state.finishOrder || []).filter(id => id !== teamId);
   state.finishOrder.forEach((tid, idx) => { if (state.teams[tid]) state.teams[tid].rank = idx + 1; });
   sendCommand({ type:'UNPLACE_TEAM', teamId });
   renderAll();
-  setMsg(`${TEAM_META[teamId].name} dilepas dari START.`);
+  setMsg(`${preservedName} dilepas dari START.`);
 }
 
 document.querySelectorAll('[data-dir]').forEach(btn => {
@@ -888,11 +973,11 @@ document.getElementById('btnEnd').onclick = () => {
   setMsg('Game selesai.');
 };
 document.getElementById('btnReset').onclick = () => {
-  if (!confirm('Reset permainan? Semua tim akan dilepas dari START.')) return;
+  if (!confirm('Reset permainan? Semua tim akan dilepas dari START dan nama tim kembali ke bawaan.')) return;
   try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
   state = createEmptyState();
   renderAll();
-  setMsg('Permainan direset.');
+  setMsg('Permainan direset. Nama tim kembali ke bawaan.');
   sendCommand({ type:'RESET_GAME', deductMoveOnBlocked: false });
 };
 
