@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GEMARAYA LABIRIN GAMES — Controller</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cinzel:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --deep-teal: #033C47;
+    --dark-teal: #124A4D;
+    --emerald: #1F6B66;
+    --ocean: #5892BA;
+    --gold: #F4C430;
+    --ivory: #F4F1E8;
+    --navy: #0B2A2E;
+    --terracotta: #CA583E;
+
+    --text: #F4F1E8;
+    --text-dim: rgba(244, 241, 232, 0.66);
+    --text-mute: rgba(244, 241, 232, 0.45);
+    --line: rgba(244, 241, 232, 0.16);
+    --line-strong: rgba(244, 241, 232, 0.3);
+    --field: #0D3B45;
+    --field-focus: #0F454F;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--text);
+    background-color: var(--navy);
+    background-image: url('lapisan1.webp');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button { font-family: inherit; cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+
+  /* Halaman: pusatkan panel secara horizontal & vertikal */
+  .page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    /* lapisan teal agar panel & teks tetap terbaca di atas lapisan1.webp */
+    background: linear-gradient(180deg, rgba(11, 42, 46, 0.55) 0%, rgba(3, 60, 71, 0.65) 100%);
+  }
+
+  /* Panel utama — meniru kotak utama Public Display: border emas, background teal pekat, rounded 22px */
+  .main-panel {
+    width: 100%;
+    max-width: 1240px;
+    background: linear-gradient(
+      180deg,
+      rgba(11, 42, 46, 0.95) 0%,
+      rgba(18, 74, 77, 0.93) 55%,
+      rgba(31, 107, 102, 0.90) 100%
+    );
+    border: 1.5px solid var(--gold);
+    border-radius: 22px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    padding: 22px 24px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+  }
+
+  /* Header dalam panel */
+  .panel-header {
+    text-align: center;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .panel-header .title {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 0.08em;
+    margin: 0;
+  }
+
+  /* Layout grid di dalam panel */
+  .layout {
+    display: grid;
+    grid-template-columns: 300px 1fr 260px;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 1024px) {
+    .layout { grid-template-columns: 1fr 1fr; }
+    .layout .col-center { grid-column: 1 / -1; order: -1; }
+  }
+  @media (max-width: 640px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+  .col { display: flex; flex-direction: column; gap: 18px; }
+
+  /* Section */
+  .section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-mute);
+    margin-bottom: 10px;
+  }
+
+  /* Team list */
+  .team-list { display: flex; flex-direction: column; }
+  .team-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 0; border-bottom: 1px solid var(--line);
+  }
+  .team-item:last-child { border-bottom: 0; }
+  .team-item.is-active .team-name { color: var(--gold); }
+  .team-avatar {
+    width: 34px; height: 34px; object-fit: contain; flex-shrink: 0;
+    opacity: 0.55; transition: opacity 0.15s;
+  }
+  .team-item.is-placed .team-avatar { opacity: 1; }
+  .team-body { flex: 1; min-width: 0; }
+  .team-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .team-meta {
+    font-size: 11px; color: var(--text-dim); margin-top: 1px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .team-rank { font-size: 11px; font-weight: 700; color: var(--gold); margin-left: 6px; }
+  .team-actions { display: flex; gap: 4px; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: 6px; padding: 7px 12px; font-size: 12px; font-weight: 600;
+    border-radius: 6px; border: 1px solid transparent;
+    background: transparent; color: var(--text);
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+    white-space: nowrap;
+  }
+  .btn-primary { background: var(--gold); color: #1A1A1A; }
+  .btn-primary:hover:not(:disabled) { background: #FFD84A; }
+  .btn-outline { border-color: var(--line-strong); color: var(--text); }
+  .btn-outline:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
+  .btn-ghost { color: var(--text-dim); padding: 6px 8px; }
+  .btn-ghost:hover:not(:disabled) { color: var(--text); }
+  .btn-danger { background: var(--terracotta); color: #fff; }
+  .btn-danger:hover:not(:disabled) { background: #D9694F; }
+  .btn-sm { padding: 5px 9px; font-size: 11px; }
+  .btn:disabled { opacity: 0.35; }
+
+  /* Picker */
+  .picker { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .picker-btn {
+    padding: 8px 6px; font-size: 12px; font-weight: 600;
+    background: transparent; color: var(--text-dim);
+    border: 1px solid var(--line); border-radius: 6px;
+  }
+  .picker-btn:hover:not(:disabled) { color: var(--text); border-color: var(--line-strong); }
+  .picker-btn.is-active { background: var(--gold); color: #1A1A1A; border-color: var(--gold); }
+  .picker-btn:disabled { opacity: 0.3; }
+
+  /* Direction */
+  .dpad {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 6px; max-width: 200px;
+  }
+  .dpad button {
+    aspect-ratio: 1;
+    display: flex; align-items: center; justify-content: center;
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 18px;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .dpad button:hover:not(:disabled) { background: var(--dark-teal); border-color: var(--gold); }
+  .dpad button:disabled { opacity: 0.25; }
+  .dpad .pad-label {
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; letter-spacing: 0.12em;
+    color: var(--text-mute); font-weight: 700;
+  }
+
+  /* Actions */
+  .action-stack { display: flex; flex-direction: column; gap: 8px; }
+  .toggle {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; color: var(--text-dim); cursor: pointer;
+  }
+  .toggle input { width: 14px; height: 14px; accent-color: var(--gold); cursor: pointer; }
+
+  /* Preview */
+  .preview-frame {
+    width: 100%; max-width: 480px; margin: 0 auto;
+    aspect-ratio: 1 / 1; padding: 6px;
+    background: #FFF7C7; border: 2px solid #881337; border-radius: 6px;
+  }
+  .preview-grid {
+    width: 100%; height: 100%;
+    display: grid; gap: 1px; padding: 1px;
+    background: #FDE68A; border-radius: 3px;
+    position: relative; overflow: hidden;
+  }
+  .cell { position: relative; display: flex; align-items: center; justify-content: center; }
+  .wall { width: 100%; height: 100%; border-radius: 3px; background: linear-gradient(180deg, #BE3455 0%, #9F1239 58%, #70102B 100%); border: 1px solid rgba(88, 12, 36, 0.82); }
+  .start-cell { width: 94%; height: 94%; border-radius: 4px; background: rgba(88, 146, 186, 0.24); border: 1.5px solid var(--gold); display: flex; align-items: center; justify-content: center; }
+  .finish-cell { width: 94%; height: 94%; border-radius: 4px; background: linear-gradient(180deg, #22A05A 0%, #166534 100%); border: 1.5px solid #14532D; display: flex; align-items: center; justify-content: center; }
+  .flag-svg { width: 70%; height: 70%; }
+  @keyframes mascotHop {
+    0%   { transform: translateY(0) scale(1); }
+    35%  { transform: translateY(-38%) scale(1.06); }
+    70%  { transform: translateY(4%) scale(0.96); }
+    100% { transform: translateY(0) scale(1); }
+  }
+
+  /* Rank list */
+  .rank-list { display: flex; flex-direction: column; gap: 0; }
+  .rank-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 0; border-bottom: 1px solid var(--line);
+  }
+  .rank-item:last-child { border-bottom: 0; }
+  .rank-num { font-size: 12px; font-weight: 700; color: var(--gold); min-width: 22px; }
+  .rank-name { font-size: 12px; font-weight: 600; }
+  .rank-sub { font-size: 10px; color: var(--text-dim); letter-spacing: 0.06em; }
+  .rank-avatar { width: 22px; height: 22px; object-fit: contain; }
+  .rank-empty { font-size: 12px; color: var(--text-mute); padding: 6px 0; }
+
+  /* Message */
+  .msg { font-size: 11px; color: var(--text-dim); min-height: 16px; margin-top: 10px; }
+
+  /* Login */
+  .login-wrap {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    background-image: url('lapisan1.webp');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    position: relative;
+  }
+  .login-wrap::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(11, 42, 46, 0.6) 0%, rgba(3, 60, 71, 0.7) 100%);
+    z-index: 0;
+  }
+  .login-box {
+    position: relative;
+    z-index: 1;
+    width: 100%; max-width: 380px;
+    background: linear-gradient(180deg, rgba(11, 42, 46, 0.95) 0%, rgba(31, 107, 102, 0.92) 100%);
+    border: 1.5px solid var(--gold);
+    border-radius: 12px; padding: 28px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  }
+  .login-box h1 {
+    font-family: 'Cinzel', Georgia, serif;
+    color: var(--gold); font-size: 18px; margin: 0; letter-spacing: 0.06em;
+  }
+  .login-box p {
+    font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--text-dim); font-weight: 600; margin: 4px 0 24px;
+  }
+  .input {
+    width: 100%; padding: 10px 12px; font-size: 13px;
+    font-family: inherit; color: var(--text);
+    background: var(--field);
+    border: 1px solid var(--line-strong); border-radius: 6px;
+    outline: none;
+  }
+  .input:focus { border-color: var(--gold); background: var(--field-focus); }
+  .login-error { display: none; margin-top: 10px; font-size: 12px; color: #F0A098; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+    display: none; align-items: center; justify-content: center;
+    z-index: 100; padding: 20px;
+  }
+  .modal-backdrop.is-open { display: flex; }
+  .modal {
+    width: 100%; max-width: 420px;
+    background: linear-gradient(180deg, rgba(11, 42, 46, 0.98) 0%, rgba(31, 107, 102, 0.95) 100%);
+    border: 1.5px solid var(--gold);
+    border-radius: 10px; padding: 22px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  }
+  .modal h2 {
+    margin: 0; font-family: 'Cinzel', Georgia, serif;
+    font-size: 16px; color: var(--gold); font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+  .modal .modal-sub { margin-top: 4px; font-size: 12px; color: var(--text-dim); }
+  .start-options {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px;
+  }
+  .start-option {
+    padding: 12px; text-align: left;
+    background: transparent; border: 1px solid var(--line-strong);
+    border-radius: 6px; color: var(--text);
+  }
+  .start-option:hover:not(:disabled) { border-color: var(--gold); }
+  .start-option.is-selected { border-color: var(--gold); background: rgba(244, 196, 48, 0.14); }
+  .start-option:disabled { opacity: 0.35; }
+  .start-option .opt-name { font-size: 13px; font-weight: 600; }
+  .start-option .opt-meta { font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 20px; justify-content: flex-end; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="loginView" class="login-wrap">
+  <div class="login-box">
+    <h1>GEMARAYA LABIRIN GAMES</h1>
+    <p>CONTROLLER DASHBOARD</p>
+
+    <label style="display:block; font-size:10px; font-weight:700; letter-spacing:0.14em; color:var(--text-mute); text-transform:uppercase; margin-bottom:6px;">Password</label>
+    <input id="passInput" type="password" class="input" placeholder="Masukkan password" autocomplete="current-password">
+    <div id="loginError" class="login-error">Password salah. Coba lagi.</div>
+    <button id="loginBtn" class="btn btn-primary" style="width:100%; margin-top:16px; padding:10px;">Masuk</button>
+  </div>
+</div>
+
+<!-- ============ DASHBOARD ============ -->
+<div id="dashView" class="hidden">
+  <div class="page">
+    <div class="main-panel">
+
+      <!-- Header dalam panel -->
+      <div class="panel-header">
+        <h1 class="title">CONTROLLER DASHBOARD</h1>
+      </div>
+
+      <div class="layout">
+
+        <!-- LEFT COLUMN -->
+        <div class="col col-left">
+          <div>
+            <div class="section-label">Tim &amp; Penempatan</div>
+            <div id="teamSetupList" class="team-list"></div>
+          </div>
+
+          <div>
+            <div class="section-label">Tim Aktif</div>
+            <div id="activeTeamPicker" class="picker"></div>
+          </div>
+
+          <div>
+            <div class="section-label">Peringkat Finish</div>
+            <div id="rankList" class="rank-list"></div>
+          </div>
+        </div>
+
+        <!-- CENTER COLUMN -->
+        <div class="col col-center">
+          <div>
+            <div class="section-label">Preview Labirin</div>
+            <div class="preview-frame">
+              <div id="previewGrid" class="preview-grid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN -->
+        <div class="col col-right">
+          <div>
+            <div class="section-label">Gerakan</div>
+            <div class="dpad">
+              <span></span>
+              <button data-dir="UP" aria-label="Atas">▲</button>
+              <span></span>
+              <button data-dir="LEFT" aria-label="Kiri">◀</button>
+              <span class="pad-label">ARAH</span>
+              <button data-dir="RIGHT" aria-label="Kanan">▶</button>
+              <span></span>
+              <button data-dir="DOWN" aria-label="Bawah">▼</button>
+              <span></span>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-label">Pengaturan</div>
+            <label class="toggle">
+              <input id="deductBlocked" type="checkbox">
+              <span>Kurangi langkah saat menabrak tembok</span>
+            </label>
+          </div>
+
+          <div>
+            <div class="section-label">Aksi</div>
+            <div class="action-stack">
+              <button id="btnUndo" class="btn btn-outline">Undo gerakan terakhir</button>
+              <button id="btnEnd" class="btn btn-outline">Game selesai</button>
+              <button id="btnReset" class="btn btn-danger">Reset permainan</button>
+            </div>
+            <div id="actionMsg" class="msg"></div>
+          </div>
+
+          <div>
+            <button id="logoutBtn" class="btn btn-ghost" style="width:100%;">Logout</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL PILIH START ============ -->
+<div id="startModal" class="modal-backdrop">
+  <div class="modal">
+    <h2>Pilih START</h2>
+    <div id="startModalTeam" class="modal-sub">—</div>
+    <div id="startOptions" class="start-options"></div>
+    <div class="modal-actions">
+      <button id="modalCancel" class="btn btn-outline">Batal</button>
+      <button id="modalConfirm" class="btn btn-primary">Konfirmasi</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'gemaraya_maze_public_display_state_v4';
+const BROADCAST_CHANNEL_NAME = 'gemaraya-maze-sync';
+const CONTROLLER_PASS = 'genre123';
+const SESSION_KEY = 'gemaraya_controller_auth_v1';
+const TEAM_IDS = ['TEAM_A', 'TEAM_B', 'TEAM_C', 'TEAM_D'];
+
+const START_GATES = {
+  "START 1": { id:"START 1", shortLabel:"S1", row:14, col:1 },
+  "START 2": { id:"START 2", shortLabel:"S2", row:14, col:5 },
+  "START 3": { id:"START 3", shortLabel:"S3", row:14, col:9 },
+  "START 4": { id:"START 4", shortLabel:"S4", row:14, col:13 },
+};
+const FINISH_TARGETS = {
+  "FINISH 1": { id:"FINISH 1", label:"FINISH", row:0, col:2 },
+  "FINISH 2": { id:"FINISH 2", label:"FINISH", row:0, col:6 },
+  "FINISH 3": { id:"FINISH 3", label:"FINISH", row:0, col:8 },
+  "FINISH 4": { id:"FINISH 4", label:"FINISH", row:0, col:13 },
+};
+const GRID = [
+  ["WALL","WALL","FINISH","WALL","WALL","WALL","FINISH","WALL","FINISH","WALL","WALL","WALL","WALL","FINISH","WALL"],
+  ["WALL","PATH","PATH","WALL","WALL","WALL","PATH","PATH","PATH","WALL","WALL","WALL","PATH","PATH","WALL"],
+  ["WALL","PATH","PATH","WALL","WALL","WALL","PATH","WALL","PATH","WALL","WALL","WALL","PATH","PATH","WALL"],
+  ["WALL","WALL","PATH","PATH","PATH","PATH","PATH","WALL","PATH","PATH","PATH","PATH","PATH","PATH","WALL"],
+  ["WALL","WALL","WALL","PATH","WALL","PATH","WALL","WALL","WALL","WALL","PATH","PATH","WALL","WALL","WALL"],
+  ["WALL","PATH","PATH","PATH","PATH","PATH","WALL","WALL","WALL","PATH","PATH","PATH","PATH","WALL","WALL"],
+  ["WALL","PATH","WALL","PATH","WALL","PATH","WALL","WALL","WALL","PATH","WALL","PATH","PATH","PATH","WALL"],
+  ["WALL","PATH","WALL","PATH","PATH","PATH","WALL","WALL","PATH","PATH","WALL","PATH","WALL","PATH","WALL"],
+  ["WALL","PATH","PATH","PATH","WALL","PATH","PATH","PATH","PATH","PATH","PATH","PATH","WALL","PATH","WALL"],
+  ["WALL","WALL","PATH","PATH","WALL","WALL","PATH","PATH","PATH","PATH","PATH","PATH","PATH","WALL","WALL"],
+  ["WALL","WALL","WALL","PATH","WALL","PATH","PATH","PATH","WALL","WALL","PATH","PATH","PATH","PATH","WALL"],
+  ["WALL","PATH","PATH","PATH","PATH","PATH","PATH","PATH","WALL","PATH","PATH","WALL","WALL","PATH","WALL"],
+  ["WALL","PATH","WALL","PATH","WALL","PATH","WALL","PATH","WALL","PATH","PATH","PATH","WALL","PATH","WALL"],
+  ["WALL","PATH","WALL","PATH","PATH","PATH","PATH","PATH","WALL","PATH","PATH","PATH","PATH","PATH","WALL"],
+  ["WALL","START","WALL","WALL","WALL","START","WALL","WALL","WALL","START","WALL","WALL","WALL","START","WALL"]
+];
+const ROWS = 15, COLS = 15;
+
+const TEAM_META = {
+  TEAM_A: { name:'Tim A' },
+  TEAM_B: { name:'Tim B' },
+  TEAM_C: { name:'Tim C' },
+  TEAM_D: { name:'Tim D' },
+};
+const TEAM_COLORS = {
+  TEAM_A: '#E04836',
+  TEAM_B: '#F4C430',
+  TEAM_C: '#22A06B',
+  TEAM_D: '#3B82F6',
+};
+const MASCOT_SRC = {
+  TEAM_A:'kepala1.webp', TEAM_B:'kepala2.webp',
+  TEAM_C:'kepala3.webp', TEAM_D:'kepala4.webp',
+};
+
+let state = createEmptyState();
+let channel = null;
+let connTimer = null;
+let modalTeamId = null;
+let modalSelectedGate = null;
+
+function createEmptyTeam(id) {
+  return {
+    teamId: id,
+    teamName: TEAM_META[id].name,
+    primaryColor: TEAM_COLORS[id],
+    selectedStart: null,
+    currentPosition: null,
+    isPlaced: false,
+    moveCount: 0,
+    teamStatus: 'Belum Ditempatkan',
+    rank: null,
+  };
+}
+function createEmptyState() {
+  return {
+    gameStatus: 'READY',
+    activeTeamId: null,
+    deductMoveOnBlocked: false,
+    mazeConfiguration: { rows: ROWS, cols: COLS, grid: GRID.map(r => [...r]) },
+    teams: {
+      TEAM_A: createEmptyTeam('TEAM_A'), TEAM_B: createEmptyTeam('TEAM_B'),
+      TEAM_C: createEmptyTeam('TEAM_C'), TEAM_D: createEmptyTeam('TEAM_D'),
+    },
+    flags: [],
+    history: [],
+    finishOrder: [],
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+function isAuthed() { return sessionStorage.getItem(SESSION_KEY) === '1'; }
+function setAuthed(v) { v ? sessionStorage.setItem(SESSION_KEY, '1') : sessionStorage.removeItem(SESSION_KEY); }
+
+function showDash() {
+  document.getElementById('loginView').classList.add('hidden');
+  document.getElementById('dashView').classList.remove('hidden');
+}
+function showLogin() {
+  document.getElementById('loginView').classList.remove('hidden');
+  document.getElementById('dashView').classList.add('hidden');
+}
+
+document.getElementById('loginBtn').onclick = () => {
+  const val = document.getElementById('passInput').value;
+  if (val === CONTROLLER_PASS) {
+    setAuthed(true);
+    document.getElementById('loginError').style.display = 'none';
+    showDash();
+    initController();
+  } else {
+    document.getElementById('loginError').style.display = 'block';
+  }
+};
+document.getElementById('passInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('loginBtn').click();
+});
+document.getElementById('logoutBtn').onclick = () => { setAuthed(false); location.reload(); };
+
+function sendCommand(cmd) {
+  try { if (channel) channel.postMessage(cmd); } catch (e) {}
+  try { window.postMessage(cmd, '*'); } catch (e) {}
+}
+
+function pullFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch (e) { return null; }
+}
+
+function mergeIncoming(incoming) {
+  if (!incoming || typeof incoming !== 'object') return;
+  const next = { ...state };
+  if (incoming.gameStatus) next.gameStatus = incoming.gameStatus;
+  if (incoming.activeTeamId !== undefined) next.activeTeamId = incoming.activeTeamId;
+  if (incoming.deductMoveOnBlocked !== undefined) next.deductMoveOnBlocked = incoming.deductMoveOnBlocked;
+  if (incoming.teams) {
+    TEAM_IDS.forEach(id => {
+      const t = incoming.teams[id];
+      if (!t) return;
+      const placed = !!t.isPlaced && !!t.currentPosition;
+      next.teams[id] = {
+        ...next.teams[id],
+        ...t,
+        isPlaced: placed,
+        currentPosition: placed ? t.currentPosition : null,
+        selectedStart: placed ? t.selectedStart : null,
+        teamStatus: placed ? (t.teamStatus || next.teams[id].teamStatus) : 'Belum Ditempatkan',
+        rank: typeof t.rank === 'number' ? t.rank : null,
+      };
+    });
+  }
+  if (Array.isArray(incoming.flags)) next.flags = incoming.flags;
+  if (Array.isArray(incoming.history)) next.history = incoming.history;
+  if (Array.isArray(incoming.finishOrder)) next.finishOrder = incoming.finishOrder;
+  state = next;
+  renderAll();
+}
+
+function renderAll() {
+  renderTeamSetup();
+  renderActivePicker();
+  renderPreview();
+  renderMoveButtons();
+  renderRankList();
+  syncToggle();
+}
+
+function renderTeamSetup() {
+  const wrap = document.getElementById('teamSetupList');
+  wrap.innerHTML = '';
+  TEAM_IDS.forEach(id => {
+    const t = state.teams[id];
+    const row = document.createElement('div');
+    row.className = 'team-item' + (state.activeTeamId === id ? ' is-active' : '') + (t.isPlaced ? ' is-placed' : '');
+
+    const hasMoved = t.isPlaced && typeof t.moveCount === 'number' && t.moveCount > 0;
+    let meta;
+    if (!t.isPlaced) {
+      meta = 'Belum ditempatkan';
+    } else if (hasMoved) {
+      meta = `${t.moveCount} langkah`;
+    } else {
+      meta = `${t.selectedStart} · ${t.teamStatus === 'Selesai' ? 'Selesai' : 'Menunggu Giliran'}`;
+    }
+
+    row.innerHTML = `
+      <img src="${MASCOT_SRC[id]}" alt="" class="team-avatar">
+      <div class="team-body">
+        <div class="team-name">${TEAM_META[id].name}${t.rank ? `<span class="team-rank">#${t.rank}</span>` : ''}</div>
+        <div class="team-meta">${meta}</div>
+      </div>
+      <div class="team-actions">
+        <button data-place="${id}" class="btn btn-outline btn-sm">${t.isPlaced ? 'Ganti' : 'Tempatkan'}</button>
+        ${t.isPlaced ? `<button data-unplace="${id}" class="btn btn-ghost btn-sm" title="Lepas dari START" aria-label="Lepas">✕</button>` : ''}
+      </div>
+    `;
+    wrap.appendChild(row);
+  });
+  wrap.querySelectorAll('[data-place]').forEach(btn => {
+    btn.onclick = () => openStartModal(btn.dataset.place);
+  });
+  wrap.querySelectorAll('[data-unplace]').forEach(btn => {
+    btn.onclick = () => unplaceTeam(btn.dataset.unplace);
+  });
+}
+
+function renderActivePicker() {
+  const wrap = document.getElementById('activeTeamPicker');
+  wrap.innerHTML = '';
+  TEAM_IDS.forEach(id => {
+    const t = state.teams[id];
+    const active = state.activeTeamId === id;
+    const btn = document.createElement('button');
+    btn.className = 'picker-btn' + (active ? ' is-active' : '');
+    btn.disabled = !t.isPlaced;
+    btn.textContent = TEAM_META[id].name;
+    btn.onclick = () => {
+      sendCommand({ type:'SET_ACTIVE_TEAM', teamId:id });
+      state.activeTeamId = id;
+      renderAll();
+    };
+    wrap.appendChild(btn);
+  });
+}
+
+function renderMoveButtons() {
+  const active = state.activeTeamId ? state.teams[state.activeTeamId] : null;
+  document.querySelectorAll('[data-dir]').forEach(b => {
+    const blocked = !active || !active.isPlaced
+      || state.gameStatus === 'FINISHED'
+      || state.gameStatus === 'ENDED'
+      || active.teamStatus === 'Selesai';
+    b.disabled = blocked;
+  });
+}
+
+function syncToggle() {
+  const cb = document.getElementById('deductBlocked');
+  if (cb) cb.checked = !!state.deductMoveOnBlocked;
+}
+
+function renderPreview() {
+  const gridEl = document.getElementById('previewGrid');
+  gridEl.style.gridTemplateColumns = `repeat(${COLS}, minmax(0,1fr))`;
+  gridEl.style.gridTemplateRows = `repeat(${ROWS}, minmax(0,1fr))`;
+  gridEl.innerHTML = '';
+
+  const flagMap = new Map();
+  state.flags.forEach(f => {
+    const k = `${f.positionRow},${f.positionColumn}`;
+    if (!flagMap.has(k)) flagMap.set(k, []);
+    flagMap.get(k).push(f);
+  });
+  const startByCoord = new Map();
+  Object.values(START_GATES).forEach(g => startByCoord.set(`${g.row},${g.col}`, g));
+  const finishByCoord = new Map();
+  Object.values(FINISH_TARGETS).forEach(f => finishByCoord.set(`${f.row},${f.col}`, f));
+
+  // Precompute gate ids yang sudah ditinggalkan
+  const abandonedGateIds = new Set();
+  TEAM_IDS.forEach(id => {
+    const t = state.teams[id];
+    if (t.isPlaced && t.selectedStart && t.moveCount > 0) {
+      abandonedGateIds.add(t.selectedStart);
+    }
+  });
+
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const cell = GRID[r][c];
+      const key = `${r},${c}`;
+      const div = document.createElement('div');
+      div.className = 'cell';
+      div.style.background = cell === 'WALL' ? 'transparent' : (cell === 'FINISH' ? '#166534' : '#FFFBEB');
+      if (cell === 'WALL') div.innerHTML = '<div class="wall"></div>';
+
+      if (startByCoord.has(key)) {
+        const gate = startByCoord.get(key);
+        // REVISI: bila gate sudah ditinggalkan, JANGAN gambar apa pun (petak lorong normal).
+        if (!abandonedGateIds.has(gate.id)) {
+          div.innerHTML += `<div class="start-cell"><span style="font-size:7px;font-weight:900;color:#033C47">${gate.shortLabel}</span></div>`;
+        }
+      }
+
+      if (finishByCoord.has(key)) div.innerHTML += `<div class="finish-cell"><span style="font-size:6px;font-weight:900;color:#fff">FINISH</span></div>`;
+      const fl = flagMap.get(key) || [];
+      if (fl.length) {
+        fl.slice(-2).forEach((f, i) => {
+          const owner = state.teams[f.teamId];
+          if (!owner) return;
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('viewBox', '0 0 24 24');
+          svg.setAttribute('class', 'flag-svg');
+          svg.style.position = 'absolute';
+          svg.style.transform = fl.length > 1 ? `translate(${i === 0 ? '-18%' : '18%'},${i === 0 ? '-12%' : '12%'}) scale(.82)` : '';
+          svg.innerHTML = `<line x1="6" y1="3" x2="6" y2="21" stroke="#0B2A2E" stroke-width="2.5" stroke-linecap="round"/><path d="M7 4 L20 8.5 L7 13 Z" fill="${owner.primaryColor}" stroke="#F4F1E8" stroke-width="1.6"/><circle cx="6" cy="21" r="2" fill="#F4C430"/>`;
+          div.appendChild(svg);
+        });
+      }
+      gridEl.appendChild(div);
+    }
+  }
+
+  TEAM_IDS.forEach(id => {
+    const t = state.teams[id];
+    if (!t.isPlaced || !t.currentPosition) return;
+    const el = document.createElement('div');
+    el.style.position = 'absolute';
+    el.style.width = `${100 / COLS}%`;
+    el.style.height = `${100 / ROWS}%`;
+    el.style.left = `${(t.currentPosition.col / COLS) * 100}%`;
+    el.style.top = `${(t.currentPosition.row / ROWS) * 100}%`;
+    el.style.zIndex = state.activeTeamId === t.teamId ? 15 : 10;
+    el.style.transition = 'left 130ms linear, top 130ms linear';
+    el.innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;animation:mascotHop 130ms ease-in-out;">
+      <div style="width:86%;height:86%;border-radius:50%;background:#FFF4C9;border:2px solid #F4C430;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(11,42,46,.4)">
+        <img src="${MASCOT_SRC[t.teamId]}" style="width:100%;height:100%;object-fit:contain" alt="">
+      </div>
+    </div>`;
+    gridEl.appendChild(el);
+  });
+}
+
+function renderRankList() {
+  const wrap = document.getElementById('rankList');
+  wrap.innerHTML = '';
+  const LABELS = { 1: '1ST PLACE', 2: '2ND PLACE', 3: '3RD PLACE', 4: '4TH PLACE' };
+  const ordered = [...(state.finishOrder || [])];
+  if (ordered.length === 3) {
+    const remaining = TEAM_IDS.find(id => !ordered.includes(id));
+    if (remaining) ordered.push(remaining);
+  }
+  if (ordered.length === 0) {
+    wrap.innerHTML = '<div class="rank-empty">Belum ada tim yang finish.</div>';
+    return;
+  }
+  ordered.forEach((teamId, idx) => {
+    const rank = idx + 1;
+    const el = document.createElement('div');
+    el.className = 'rank-item';
+    el.innerHTML = `
+      <span class="rank-num">#${rank}</span>
+      <img src="${MASCOT_SRC[teamId]}" alt="" class="rank-avatar">
+      <div style="flex:1; min-width:0;">
+        <div class="rank-name">${TEAM_META[teamId].name}</div>
+        <div class="rank-sub">${LABELS[rank] || ''}</div>
+      </div>
+    `;
+    wrap.appendChild(el);
+  });
+}
+
+function openStartModal(teamId) {
+  modalTeamId = teamId;
+  modalSelectedGate = state.teams[teamId].selectedStart || null;
+  renderStartModal();
+  document.getElementById('startModal').classList.add('is-open');
+}
+function closeStartModal() {
+  document.getElementById('startModal').classList.remove('is-open');
+  modalTeamId = null;
+  modalSelectedGate = null;
+}
+function renderStartModal() {
+  if (!modalTeamId) return;
+  document.getElementById('startModalTeam').textContent = `Untuk ${TEAM_META[modalTeamId].name}`;
+  const options = document.getElementById('startOptions');
+  options.innerHTML = '';
+  Object.keys(START_GATES).forEach(gateKey => {
+    const otherTeam = TEAM_IDS.find(id => id !== modalTeamId && state.teams[id].isPlaced && state.teams[id].selectedStart === gateKey);
+    const occupied = !!otherTeam;
+    const isSelected = modalSelectedGate === gateKey;
+    const btn = document.createElement('button');
+    btn.className = 'start-option' + (isSelected ? ' is-selected' : '');
+    btn.disabled = occupied;
+    btn.innerHTML = `
+      <div class="opt-name">${gateKey}</div>
+      <div class="opt-meta">${occupied ? `Dipakai ${TEAM_META[otherTeam].name}` : (isSelected ? 'Dipilih' : 'Tersedia')}</div>
+    `;
+    btn.onclick = () => {
+      if (occupied) return;
+      modalSelectedGate = gateKey;
+      renderStartModal();
+    };
+    options.appendChild(btn);
+  });
+  document.getElementById('modalConfirm').disabled = !modalSelectedGate;
+}
+document.getElementById('modalCancel').onclick = () => closeStartModal();
+document.getElementById('modalConfirm').onclick = () => {
+  if (!modalTeamId || !modalSelectedGate) return;
+  placeTeam(modalTeamId, modalSelectedGate);
+  closeStartModal();
+};
+
+function placeTeam(teamId, gateKey) {
+  const gate = START_GATES[gateKey];
+  if (!gate) return;
+  const other = TEAM_IDS.find(id => id !== teamId && state.teams[id].isPlaced && state.teams[id].selectedStart === gateKey);
+  if (other) { setMsg(`START ${gateKey} sudah dipakai ${TEAM_META[other].name}.`, true); return; }
+
+  state.teams[teamId] = {
+    ...state.teams[teamId],
+    selectedStart: gateKey,
+    currentPosition: { row: gate.row, col: gate.col },
+    isPlaced: true,
+    moveCount: 0,
+    teamStatus: 'Menunggu Giliran',
+    rank: null,
+  };
+  sendCommand({ type:'ASSIGN_TEAM_CONFIG', teamId, selectedStart: gateKey, currentPosition:{ row: gate.row, col: gate.col }, moveCount: 0, teamStatus: 'Menunggu Giliran', isPlaced: true });
+  renderAll();
+  setMsg(`${TEAM_META[teamId].name} ditempatkan di ${gateKey}.`);
+}
+
+function unplaceTeam(teamId) {
+  state.teams[teamId] = { ...createEmptyTeam(teamId) };
+  if (state.activeTeamId === teamId) state.activeTeamId = null;
+  state.finishOrder = (state.finishOrder || []).filter(id => id !== teamId);
+  state.finishOrder.forEach((tid, idx) => { if (state.teams[tid]) state.teams[tid].rank = idx + 1; });
+  sendCommand({ type:'UNPLACE_TEAM', teamId });
+  renderAll();
+  setMsg(`${TEAM_META[teamId].name} dilepas dari START.`);
+}
+
+document.querySelectorAll('[data-dir]').forEach(btn => {
+  btn.onclick = () => {
+    if (!state.activeTeamId) return;
+    sendCommand({ type:'MOVE_TEAM', teamId: state.activeTeamId, direction: btn.dataset.dir });
+  };
+});
+
+document.getElementById('deductBlocked').onchange = e => {
+  state.deductMoveOnBlocked = e.target.checked;
+  sendCommand({ type:'SET_DEDUCT_BLOCKED', value: e.target.checked });
+};
+
+document.getElementById('btnUndo').onclick = () => {
+  sendCommand({ type:'UNDO_MOVE' });
+  setMsg('Permintaan undo dikirim.');
+};
+document.getElementById('btnEnd').onclick = () => {
+  if (!confirm('Akhiri permainan? Tampilan akan dihentikan.')) return;
+  sendCommand({ type:'END_GAME' });
+  setMsg('Game selesai.');
+};
+document.getElementById('btnReset').onclick = () => {
+  if (!confirm('Reset permainan? Semua tim akan dilepas dari START.')) return;
+  try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+  state = createEmptyState();
+  renderAll();
+  setMsg('Permainan direset.');
+  sendCommand({ type:'RESET_GAME', deductMoveOnBlocked: false });
+};
+
+function setMsg(txt, isErr) {
+  const el = document.getElementById('actionMsg');
+  el.textContent = txt || '';
+  el.style.color = isErr ? '#F0A098' : 'var(--text-dim)';
+}
+
+function initController() {
+  const initial = pullFromStorage();
+  if (initial) mergeIncoming(initial);
+  else renderAll();
+
+  try {
+    channel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
+    channel.onmessage = e => {
+      const data = e.data;
+      if (!data) return;
+      if (data.type === 'PUBLIC_DISPLAY_HEARTBEAT' || data.type === 'SYNC_STATE' || data.type === 'STATE_UPDATE') {
+        if (data.state) mergeIncoming(data.state);
+        else mergeIncoming(pullFromStorage());
+      }
+    };
+  } catch (e) {}
+
+  window.addEventListener('message', ev => {
+    if (ev.data && (ev.data.type === 'SYNC_STATE' || ev.data.type === 'STATE_UPDATE' || ev.data.type === 'PUBLIC_DISPLAY_HEARTBEAT')) {
+      mergeIncoming(ev.data.state || pullFromStorage());
+    }
+  });
+
+  window.addEventListener('storage', ev => {
+    if (ev.key === STORAGE_KEY && ev.newValue) {
+      try { mergeIncoming(JSON.parse(ev.newValue)); } catch (e) {}
+    }
+  });
+
+  connTimer = setInterval(() => {
+    const s = pullFromStorage();
+    if (s) mergeIncoming(s);
+  }, 2000);
+
+  try { channel.postMessage({ type:'CONTROLLER_HEARTBEAT_REQUEST' }); } catch (e) {}
+  setInterval(() => { try { channel.postMessage({ type:'CONTROLLER_HEARTBEAT_REQUEST' }); } catch (e) {} }, 3000);
+}
+
+if (isAuthed()) { showDash(); initController(); }
+else { showLogin(); }
+</script>
+</body>
+</html>

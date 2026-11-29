@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GEMARAYA MAZE GAME - Public Display</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body { margin: 0; padding: 0; overflow: hidden; background-color: #0B2A2E; font-family: 'Montserrat', sans-serif; }
+        @keyframes flagPop {
+            0% { transform: scale(0.2) translateY(6px); opacity: 0; }
+            70% { transform: scale(1.15) translateY(-2px); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        @keyframes rankPop {
+            0% { transform: scale(0.5) rotate(-8deg); opacity: 0; }
+            70% { transform: scale(1.12) rotate(2deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0); opacity: 1; }
+        }
+        @keyframes rankShimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        @keyframes mascotHop {
+            0%   { transform: translateY(0) scale(1); }
+            35%  { transform: translateY(-38%) scale(1.06); }
+            70%  { transform: translateY(4%) scale(0.96); }
+            100% { transform: translateY(0) scale(1); }
+        }
+        @keyframes endGameFade {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useRef, useEffect, useCallback } = React;
+
+        const PALETTE = {
+            deepTeal: '#033C47', darkTeal: '#124A4D', emeraldTeal: '#1F6B66',
+            oceanBlue: '#5892BA', goldenYellow: '#F4C430', warmIvory: '#F4F1E8',
+            darkNavyTeal: '#0B2A2E', terracotta: '#CA583E',
+        };
+        const GOLD = '#F4C430';
+
+        const STORAGE_KEY = 'gemaraya_maze_public_display_state_v4';
+        const BROADCAST_CHANNEL_NAME = 'gemaraya-maze-sync';
+
+        const DIRECTIONS = {
+            UP: { dRow: -1, dCol: 0, label: 'ATAS' },
+            DOWN: { dRow: 1, dCol: 0, label: 'BAWAH' },
+            LEFT: { dRow: 0, dCol: -1, label: 'KIRI' },
+            RIGHT: { dRow: 0, dCol: 1, label: 'KANAN' },
+        };
+
+        const INITIAL_MAZE_MATRIX = [
+            ["WALL", "WALL", "FINISH", "WALL", "WALL", "WALL", "FINISH", "WALL", "FINISH", "WALL", "WALL", "WALL", "WALL", "FINISH", "WALL"],
+            ["WALL", "PATH", "PATH", "WALL", "WALL", "WALL", "PATH", "PATH", "PATH", "WALL", "WALL", "WALL", "PATH", "PATH", "WALL"],
+            ["WALL", "PATH", "PATH", "WALL", "WALL", "WALL", "PATH", "WALL", "PATH", "WALL", "WALL", "WALL", "PATH", "PATH", "WALL"],
+            ["WALL", "WALL", "PATH", "PATH", "PATH", "PATH", "PATH", "WALL", "PATH", "PATH", "PATH", "PATH", "PATH", "PATH", "WALL"],
+            ["WALL", "WALL", "WALL", "PATH", "WALL", "PATH", "WALL", "WALL", "WALL", "WALL", "PATH", "PATH", "WALL", "WALL", "WALL"],
+            ["WALL", "PATH", "PATH", "PATH", "PATH", "PATH", "WALL", "WALL", "WALL", "PATH", "PATH", "PATH", "PATH", "WALL", "WALL"],
+            ["WALL", "PATH", "WALL", "PATH", "WALL", "PATH", "WALL", "WALL", "WALL", "PATH", "WALL", "PATH", "PATH", "PATH", "WALL"],
+            ["WALL", "PATH", "WALL", "PATH", "PATH", "PATH", "WALL", "WALL", "PATH", "PATH", "WALL", "PATH", "WALL", "PATH", "WALL"],
+            ["WALL", "PATH", "PATH", "PATH", "WALL", "PATH", "PATH", "PATH", "PATH", "PATH", "PATH", "PATH", "WALL", "PATH", "WALL"],
+            ["WALL", "WALL", "PATH", "PATH", "WALL", "WALL", "PATH", "PATH", "PATH", "PATH", "PATH", "PATH", "PATH", "WALL", "WALL"],
+            ["WALL", "WALL", "WALL", "PATH", "WALL", "PATH", "PATH", "PATH", "WALL", "WALL", "PATH", "PATH", "PATH", "PATH", "WALL"],
+            ["WALL", "PATH", "PATH", "PATH", "PATH", "PATH", "PATH", "PATH", "WALL", "PATH", "PATH", "WALL", "WALL", "PATH", "WALL"],
+            ["WALL", "PATH", "WALL", "PATH", "WALL", "PATH", "WALL", "PATH", "WALL", "PATH", "PATH", "PATH", "WALL", "PATH", "WALL"],
+            ["WALL", "PATH", "WALL", "PATH", "PATH", "PATH", "PATH", "PATH", "WALL", "PATH", "PATH", "PATH", "PATH", "PATH", "WALL"],
+            ["WALL", "START", "WALL", "WALL", "WALL", "START", "WALL", "WALL", "WALL", "START", "WALL", "WALL", "WALL", "START", "WALL"]
+        ];
+
+        const START_GATES = {
+            "START 1": { "id": "START 1", "shortLabel": "S1", "row": 14, "col": 1 },
+            "START 2": { "id": "START 2", "shortLabel": "S2", "row": 14, "col": 5 },
+            "START 3": { "id": "START 3", "shortLabel": "S3", "row": 14, "col": 9 },
+            "START 4": { "id": "START 4", "shortLabel": "S4", "row": 14, "col": 13 }
+        };
+
+        const FINISH_TARGETS = {
+            "FINISH 1": { "id": "FINISH 1", "label": "FINISH", "row": 0, "col": 2 },
+            "FINISH 2": { "id": "FINISH 2", "label": "FINISH", "row": 0, "col": 6 },
+            "FINISH 3": { "id": "FINISH 3", "label": "FINISH", "row": 0, "col": 8 },
+            "FINISH 4": { "id": "FINISH 4", "label": "FINISH", "row": 0, "col": 13 }
+        };
+
+        const MASCOT_SRC = {
+            TEAM_A: 'kepala1.webp',
+            TEAM_B: 'kepala2.webp',
+            TEAM_C: 'kepala3.webp',
+            TEAM_D: 'kepala4.webp',
+        };
+
+        const TEAM_IDS = ['TEAM_A', 'TEAM_B', 'TEAM_C', 'TEAM_D'];
+
+        function verifySlidingMazeSolvability(grid) {
+            const rows = grid.length;
+            const cols = grid[0].length;
+            const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+            const results = {};
+            Object.values(START_GATES).forEach((gate) => {
+                const visited = new Set([`${gate.row},${gate.col}`]);
+                const queue = [{ row: gate.row, col: gate.col, moves: 0 }];
+                let shortestFinish = null;
+                while (queue.length > 0) {
+                    const curr = queue.shift();
+                    if (grid[curr.row][curr.col] === 'FINISH') { shortestFinish = curr; break; }
+                    if (curr.moves >= 7) continue;
+                    for (const [dr, dc] of dirs) {
+                        let nr = curr.row, nc = curr.col, hitFinish = false;
+                        while (true) {
+                            const tr = nr + dr, tc = nc + dc;
+                            if (tr < 0 || tr >= rows || tc < 0 || tc >= cols) break;
+                            if (grid[tr][tc] === 'WALL') break;
+                            nr = tr; nc = tc;
+                            if (grid[nr][nc] === 'FINISH') { hitFinish = true; break; }
+                        }
+                        const key = `${nr},${nc}`;
+                        if (!visited.has(key) || hitFinish) {
+                            visited.add(key);
+                            queue.push({ row: nr, col: nc, moves: curr.moves + 1 });
+                        }
+                    }
+                }
+                results[gate.id] = shortestFinish ? { solvable: true, minMoves: shortestFinish.moves } : { solvable: false, minMoves: null };
+            });
+            return results;
+        }
+        const MAZE_VALIDATION_REPORT = verifySlidingMazeSolvability(INITIAL_MAZE_MATRIX);
+
+        function createInitialTeams() {
+            return {
+                TEAM_A: { teamId: 'TEAM_A', teamName: 'Tim A', teamColor: 'Merah', primaryColor: '#E04836', accentGlow: 'rgba(224, 72, 54, 0.55)', flagFill: '#E04836', flagStroke: '#F4F1E8', avatar: 'FOX', selectedStart: null, assignedFinish: 'ANY_TOP_FINISH', currentPosition: null, isPlaced: false, moveCount: 0, maxMoves: Infinity, teamStatus: 'Belum Ditempatkan', rank: null },
+                TEAM_B: { teamId: 'TEAM_B', teamName: 'Tim B', teamColor: 'Kuning', primaryColor: '#F4C430', accentGlow: 'rgba(244, 196, 48, 0.55)', flagFill: '#F4C430', flagStroke: '#0B2A2E', avatar: 'LION', selectedStart: null, assignedFinish: 'ANY_TOP_FINISH', currentPosition: null, isPlaced: false, moveCount: 0, maxMoves: Infinity, teamStatus: 'Belum Ditempatkan', rank: null },
+                TEAM_C: { teamId: 'TEAM_C', teamName: 'Tim C', teamColor: 'Hijau', primaryColor: '#22A06B', accentGlow: 'rgba(34, 160, 107, 0.55)', flagFill: '#22A06B', flagStroke: '#F4F1E8', avatar: 'FROG', selectedStart: null, assignedFinish: 'ANY_TOP_FINISH', currentPosition: null, isPlaced: false, moveCount: 0, maxMoves: Infinity, teamStatus: 'Belum Ditempatkan', rank: null },
+                TEAM_D: { teamId: 'TEAM_D', teamName: 'Tim D', teamColor: 'Biru', primaryColor: '#3B82F6', accentGlow: 'rgba(59, 130, 246, 0.55)', flagFill: '#3B82F6', flagStroke: '#F4F1E8', avatar: 'OWL', selectedStart: null, assignedFinish: 'ANY_TOP_FINISH', currentPosition: null, isPlaced: false, moveCount: 0, maxMoves: Infinity, teamStatus: 'Belum Ditempatkan', rank: null },
+            };
+        }
+
+        function createInitialGameState() {
+            return {
+                gameStatus: 'READY',
+                activeTeamId: null,
+                deductMoveOnBlocked: false,
+                mazeConfiguration: { rows: 15, cols: 15, grid: INITIAL_MAZE_MATRIX.map((row) => [...row]), startGates: START_GATES, finishTargets: FINISH_TARGETS },
+                teams: createInitialTeams(),
+                flags: [],
+                latestMovement: null,
+                history: [],
+                finishOrder: [],
+                updatedAt: new Date().toISOString(),
+            };
+        }
+
+        function loadPersistedGameState() {
+            try {
+                const raw = window.localStorage.getItem(STORAGE_KEY);
+                if (!raw) return createInitialGameState();
+                const parsed = JSON.parse(raw);
+                const fresh = createInitialGameState();
+                if (!parsed || typeof parsed !== 'object' || !parsed.teams) return fresh;
+
+                const hasAnyPlaced = TEAM_IDS.some(id => parsed.teams[id] && parsed.teams[id].selectedStart && parsed.teams[id].currentPosition);
+                const hasEmptyMarker = TEAM_IDS.every(id => parsed.teams[id] && ('isPlaced' in parsed.teams[id]));
+                const hasFinishOrderField = Array.isArray(parsed.finishOrder);
+
+                if ((hasAnyPlaced && !hasEmptyMarker) || !hasFinishOrderField) {
+                    const safe = createInitialGameState();
+                    if (typeof parsed.deductMoveOnBlocked === 'boolean') safe.deductMoveOnBlocked = parsed.deductMoveOnBlocked;
+                    return safe;
+                }
+
+                const mergedTeams = {};
+                TEAM_IDS.forEach((teamId) => {
+                    const savedTeam = parsed.teams[teamId] || {};
+                    const gateKey = START_GATES[savedTeam.selectedStart] ? savedTeam.selectedStart : null;
+                    const placed = !!gateKey && !!savedTeam.currentPosition && savedTeam.isPlaced !== false;
+                    mergedTeams[teamId] = {
+                        ...fresh.teams[teamId],
+                        ...savedTeam,
+                        selectedStart: placed ? gateKey : null,
+                        currentPosition: placed ? { row: savedTeam.currentPosition.row, col: savedTeam.currentPosition.col } : null,
+                        isPlaced: placed,
+                        moveCount: typeof savedTeam.moveCount === 'number' ? savedTeam.moveCount : 0,
+                        maxMoves: Infinity,
+                        teamStatus: placed ? (savedTeam.teamStatus === 'Batas Gerak Tercapai' ? 'Sedang Bermain' : (savedTeam.teamStatus || 'Menunggu Giliran')) : 'Belum Ditempatkan',
+                        rank: typeof savedTeam.rank === 'number' ? savedTeam.rank : null,
+                    };
+                });
+
+                return {
+                    ...fresh,
+                    ...parsed,
+                    mazeConfiguration: fresh.mazeConfiguration,
+                    teams: mergedTeams,
+                    flags: Array.isArray(parsed.flags) ? parsed.flags : [],
+                    history: Array.isArray(parsed.history) ? parsed.history : [],
+                    finishOrder: Array.isArray(parsed.finishOrder) ? parsed.finishOrder.filter(id => TEAM_IDS.includes(id)) : [],
+                };
+            } catch (err) {
+                console.warn('Gagal memuat state:', err);
+                return createInitialGameState();
+            }
+        }
+
+        function computeSlidingMove(state, teamId, directionKey) {
+            const vector = DIRECTIONS[directionKey];
+            const team = state.teams[teamId];
+            if (!vector || !team) return { moved: false, reason: 'INVALID', nextState: state, pathSteps: [] };
+            if (!team.isPlaced || !team.currentPosition) return { moved: false, reason: 'NOT_PLACED', nextState: state, pathSteps: [] };
+            if (team.teamStatus === 'Selesai') return { moved: false, reason: 'DONE', nextState: state, pathSteps: [] };
+
+            const grid = state.mazeConfiguration.grid;
+            const rows = grid.length, cols = grid[0].length;
+            let currRow = team.currentPosition.row, currCol = team.currentPosition.col;
+            const startRow = currRow, startCol = currCol;
+            const pathSteps = [{ row: startRow, col: startCol }];
+            let reachedFinish = false;
+
+            while (true) {
+                const nextRow = currRow + vector.dRow, nextCol = currCol + vector.dCol;
+                if (nextRow < 0 || nextRow >= rows || nextCol < 0 || nextCol >= cols) break;
+                if (grid[nextRow][nextCol] === 'WALL') break;
+                currRow = nextRow; currCol = nextCol;
+                pathSteps.push({ row: currRow, col: currCol });
+                if (grid[currRow][currCol] === 'FINISH') { reachedFinish = true; break; }
+            }
+
+            const movedDistance = pathSteps.length - 1;
+            const nowIso = new Date().toISOString();
+
+            const snapshotForUndo = {
+                teams: JSON.parse(JSON.stringify(state.teams)),
+                flags: JSON.parse(JSON.stringify(state.flags)),
+                activeTeamId: state.activeTeamId,
+                gameStatus: state.gameStatus,
+                finishOrder: Array.isArray(state.finishOrder) ? [...state.finishOrder] : [],
+                at: nowIso,
+            };
+            const appendHistory = (nextState) => ({
+                ...nextState,
+                history: [...(state.history || []), snapshotForUndo],
+            });
+
+            if (movedDistance === 0) {
+                const shouldDeduct = Boolean(state.deductMoveOnBlocked);
+                const nextMoveCount = shouldDeduct ? team.moveCount + 1 : team.moveCount;
+                const blockedState = {
+                    ...state,
+                    teams: { ...state.teams, [teamId]: { ...team, moveCount: nextMoveCount } },
+                    latestMovement: { teamId, direction: directionKey, moved: false, from: { row: startRow, col: startCol }, to: { row: currRow, col: currCol }, flagPlaced: null, reachedFinish: false, timestamp: nowIso },
+                    updatedAt: nowIso,
+                };
+                return { moved: false, reason: 'BLOCKED', pathSteps: [{ row: startRow, col: startCol }], nextState: shouldDeduct ? appendHistory(blockedState) : blockedState };
+            }
+
+            const newFlag = { flagId: `flag_${teamId}_${startRow}_${startCol}_${team.moveCount + 1}`, teamId, positionRow: startRow, positionColumn: startCol, createdAt: nowIso };
+            const nextMoveCount = team.moveCount + 1;
+            const nextStatus = reachedFinish ? 'Selesai' : 'Sedang Bermain';
+
+            let nextFinishOrder = Array.isArray(state.finishOrder) ? [...state.finishOrder] : [];
+            if (reachedFinish && !nextFinishOrder.includes(teamId)) {
+                nextFinishOrder.push(teamId);
+            }
+
+            const updatedTeams = { ...state.teams };
+            Object.keys(updatedTeams).forEach((id) => {
+                if (id === teamId) {
+                    updatedTeams[id] = { ...updatedTeams[id], currentPosition: { row: currRow, col: currCol }, moveCount: nextMoveCount, teamStatus: nextStatus };
+                } else if (updatedTeams[id].teamStatus === 'Sedang Bermain') {
+                    updatedTeams[id] = { ...updatedTeams[id], teamStatus: 'Menunggu Giliran' };
+                }
+            });
+
+            nextFinishOrder.forEach((tid, idx) => {
+                if (updatedTeams[tid]) updatedTeams[tid] = { ...updatedTeams[tid], rank: idx + 1 };
+            });
+
+            if (nextFinishOrder.length === 3) {
+                const remaining = TEAM_IDS.find(id => !nextFinishOrder.includes(id));
+                if (remaining && updatedTeams[remaining]) {
+                    updatedTeams[remaining] = { ...updatedTeams[remaining], rank: 4 };
+                }
+            }
+
+            const finalGameStatus = nextFinishOrder.length >= 3 ? 'FINISHED' : 'PLAYING';
+
+            const finalState = {
+                ...state,
+                gameStatus: finalGameStatus,
+                teams: updatedTeams,
+                flags: [...state.flags, newFlag],
+                latestMovement: { teamId, direction: directionKey, moved: true, from: { row: startRow, col: startCol }, to: { row: currRow, col: currCol }, flagPlaced: newFlag, reachedFinish, timestamp: nowIso },
+                finishOrder: nextFinishOrder,
+                updatedAt: nowIso,
+            };
+            return { moved: true, reason: reachedFinish ? 'REACHED_FINISH' : 'SLID_SUCCESS', pathSteps, reachedFinish, nextState: appendHistory(finalState) };
+        }
+
+        const TeamMascot = ({ teamId, alt }) => (
+            <img
+                src={MASCOT_SRC[teamId] || 'kepala1.png'}
+                alt={alt || teamId}
+                className="w-full h-full object-contain select-none pointer-events-none"
+                style={{ filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.4))' }}
+                draggable={false}
+            />
+        );
+
+        const MiniFlagSVG = ({ fill, stroke }) => (
+            <svg viewBox="0 0 24 24" className="w-[72%] h-[72%] drop-shadow" style={{ animation: 'flagPop 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards' }}>
+                <line x1="6" y1="3" x2="6" y2="21" stroke="#0B2A2E" strokeWidth="2.5" strokeLinecap="round" />
+                <path d="M7 4 L20 8.5 L7 13 Z" fill={fill} stroke={stroke} strokeWidth="1.6" strokeLinejoin="round" />
+                <circle cx="6" cy="21" r="2" fill="#F4C430" />
+            </svg>
+        );
+
+        const RANK_LABEL = { 1: '1ST PLACE', 2: '2ND PLACE', 3: '3RD PLACE', 4: '4TH PLACE' };
+        const RANK_SUB = { 1: 'FIRST PLACE', 2: 'SECOND PLACE', 3: 'THIRD PLACE', 4: 'FOURTH PLACE' };
+
+        const RankBadge = ({ rank }) => {
+            if (!rank) return null;
+            const label = RANK_LABEL[rank] || `${rank}TH PLACE`;
+            const sub = RANK_SUB[rank] || '';
+            const isChampion = rank === 1;
+            return (
+                <div
+                    className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none"
+                    style={{ zIndex: 30, animation: 'rankPop 400ms cubic-bezier(0.22, 1, 0.36, 1) forwards' }}
+                >
+                    <div
+                        className="absolute inset-0"
+                        style={{
+                            background: isChampion
+                                ? 'radial-gradient(circle at center, rgba(244,196,48,0.42) 0%, rgba(11,42,46,0.82) 65%, rgba(11,42,46,0.92) 100%)'
+                                : 'radial-gradient(circle at center, rgba(244,241,232,0.18) 0%, rgba(11,42,46,0.78) 70%, rgba(11,42,46,0.88) 100%)',
+                            backdropFilter: 'blur(2.5px)',
+                        }}
+                    />
+                    <div
+                        className="relative px-3 py-2 rounded-xl text-center"
+                        style={{
+                            background: isChampion
+                                ? 'linear-gradient(120deg, #FFE27A 0%, #F4C430 35%, #FFF1B8 50%, #F4C430 65%, #D9A81E 100%)'
+                                : 'linear-gradient(120deg, rgba(244,196,48,0.9) 0%, rgba(255,241,184,0.9) 50%, rgba(217,168,30,0.9) 100%)',
+                            backgroundSize: '200% 100%',
+                            animation: 'rankShimmer 3s linear infinite',
+                            border: '2px solid #FFF7C7',
+                            boxShadow: isChampion
+                                ? '0 0 28px rgba(244,196,48,0.95), 0 0 8px rgba(255,255,255,0.7), inset 0 0 12px rgba(255,255,255,0.6)'
+                                : '0 0 14px rgba(244,196,48,0.55), inset 0 0 8px rgba(255,255,255,0.5)',
+                        }}
+                    >
+                        <div
+                            className="font-black tracking-widest leading-none"
+                            style={{
+                                color: '#0B2A2E',
+                                fontSize: isChampion ? '14px' : '11px',
+                                textShadow: '0 1px 0 rgba(255,255,255,0.6)',
+                            }}
+                        >
+                            {label}
+                        </div>
+                        {sub && (
+                            <div
+                                className="font-extrabold tracking-wider mt-1"
+                                style={{
+                                    color: '#5B2A00',
+                                    fontSize: isChampion ? '9px' : '8px',
+                                }}
+                            >
+                                {sub}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const TeamCard = ({ team, isActive, positionSlot, onSelectStart }) => {
+            const isFinished = team.teamStatus === 'Selesai';
+            const isBottomPanel = positionSlot === 'bottom-left' || positionSlot === 'bottom-right';
+            const notPlaced = !team.isPlaced;
+            const showRank = typeof team.rank === 'number' && team.rank > 0;
+            const hasMoved = typeof team.moveCount === 'number' && team.moveCount > 0;
+
+            return (
+                <div
+                    className="relative flex flex-col items-center justify-between rounded-2xl transition-all duration-300 select-none overflow-hidden"
+                    style={{
+                        background: isActive
+                            ? 'linear-gradient(160deg, rgba(18, 74, 77, 0.94) 0%, rgba(11, 42, 46, 0.96) 100%)'
+                            : 'linear-gradient(160deg, rgba(3, 60, 71, 0.86) 0%, rgba(11, 42, 46, 0.90) 100%)',
+                        border: isActive ? `2.5px solid ${GOLD}` : `1.5px solid ${GOLD}`,
+                        boxShadow: isActive
+                            ? `0 0 26px ${team.accentGlow}, inset 0 0 16px rgba(244, 196, 48, 0.14)`
+                            : '0 10px 24px rgba(0, 0, 0, 0.45)',
+                        padding: isBottomPanel ? '14px 16px 22px 16px' : '14px 16px',
+                    }}
+                >
+                    <h2 className="text-xl xl:text-2xl font-black tracking-wide uppercase text-center leading-tight" style={{ color: '#F4F1E8' }}>
+                        {team.teamName}
+                    </h2>
+
+                    <div
+                        className="w-20 h-20 xl:w-24 xl:h-24 flex items-center justify-center p-1 my-1 transition-transform duration-300"
+                        style={{ transform: isActive ? 'scale(1.06)' : 'scale(1)', opacity: notPlaced ? 0.35 : 1 }}
+                    >
+                        <TeamMascot teamId={team.teamId} alt={team.teamName} />
+                    </div>
+
+                    {showRank ? (
+                        <div
+                            className="w-full py-2 text-center font-black text-sm xl:text-base tracking-widest uppercase"
+                            style={{ color: GOLD }}
+                        >
+                            {RANK_LABEL[team.rank] || `${team.rank}TH PLACE`}
+                        </div>
+                    ) : isFinished ? (
+                        <div className="w-full py-2 text-center font-black text-sm xl:text-base tracking-widest uppercase" style={{ color: GOLD }}>
+                            FINISH
+                        </div>
+                    ) : notPlaced ? (
+                        <div className="w-full py-2 text-center font-extrabold text-sm xl:text-base tracking-wider uppercase" style={{ color: '#FFFFFF' }}>
+                            BELUM DITEMPATKAN
+                        </div>
+                    ) : hasMoved ? (
+                        <div className="w-full py-2 text-center font-extrabold text-sm xl:text-base tracking-wider uppercase" style={{ color: 'rgba(244,241,232,0.55)' }}>
+                            {team.teamStatus}
+                        </div>
+                    ) : (
+                        <div
+                            onClick={() => onSelectStart && onSelectStart(team.teamId)}
+                            className="w-full py-2 text-center font-extrabold text-sm xl:text-base tracking-wider uppercase cursor-default"
+                            style={{ color: '#FFFFFF' }}
+                        >
+                            {team.selectedStart}
+                        </div>
+                    )}
+
+                    {showRank && <RankBadge rank={team.rank} />}
+                </div>
+            );
+        };
+
+        const MazeBoard = ({ gameState, animatedPositions, celebrationTeamId }) => {
+            const { grid, rows, cols } = gameState.mazeConfiguration;
+            const teamsList = Object.values(gameState.teams);
+
+            const flagMap = new Map();
+            gameState.flags.forEach((flag) => {
+                const key = `${flag.positionRow},${flag.positionColumn}`;
+                if (!flagMap.has(key)) flagMap.set(key, []);
+                flagMap.get(key).push(flag);
+            });
+
+            const startGateByCoord = new Map();
+            Object.values(START_GATES).forEach((gate) => startGateByCoord.set(`${gate.row},${gate.col}`, gate));
+
+            const finishByCoord = new Map();
+            Object.values(FINISH_TARGETS).forEach((target) => finishByCoord.set(`${target.row},${target.col}`, target));
+
+            // Precompute gate yang sudah ditinggalkan (owner team moveCount > 0)
+            const occupiedGateIds = new Set();
+            teamsList.forEach(t => {
+                if (t.isPlaced && t.selectedStart && typeof t.moveCount === 'number' && t.moveCount > 0) {
+                    occupiedGateIds.add(t.selectedStart);
+                }
+            });
+
+            return (
+                <div
+                    className="relative h-full aspect-square max-w-full max-h-full rounded-2xl p-2 xl:p-2.5 flex items-center justify-center"
+                    style={{ background: 'linear-gradient(145deg, #FFF7C7 0%, #FFE98A 100%)', border: '5px solid #881337', boxShadow: '0 12px 30px rgba(0, 0, 0, 0.22), inset 0 0 18px rgba(136, 19, 55, 0.16)' }}
+                >
+                    <div
+                        className="relative w-full h-full grid rounded-xl overflow-hidden"
+                        style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, gap: '2px', backgroundColor: '#FDE68A', border: '2px solid rgba(180, 83, 9, 0.55)', padding: '2px' }}
+                    >
+                        {grid.map((rowCells, rIdx) =>
+                            rowCells.map((cellType, cIdx) => {
+                                const coordKey = `${rIdx},${cIdx}`;
+                                const isWall = cellType === 'WALL';
+                                const startGate = startGateByCoord.get(coordKey);
+                                const finishTarget = finishByCoord.get(coordKey);
+                                const cellFlags = flagMap.get(coordKey) || [];
+                                const startIsAbandoned = startGate && occupiedGateIds.has(startGate.id);
+
+                                return (
+                                    <div
+                                        key={coordKey}
+                                        className="relative flex items-center justify-center select-none"
+                                        style={{ backgroundColor: isWall ? 'transparent' : (cellType === 'FINISH' ? '#166534' : '#FFFBEB') }}
+                                    >
+                                        {isWall && (
+                                            <div className="w-full h-full rounded-[5px]" style={{ background: 'linear-gradient(180deg, #BE3455 0%, #9F1239 58%, #70102B 100%)', border: '1px solid rgba(88, 12, 36, 0.82)', boxShadow: '0 1px 2px rgba(65, 8, 27, 0.28), inset 0 2px 2px rgba(255, 210, 220, 0.38)' }} />
+                                        )}
+                                        {startGate && !startIsAbandoned && (
+                                            <div className="w-[94%] h-[94%] rounded-md flex items-center justify-center leading-none" style={{ backgroundColor: 'rgba(88, 146, 186, 0.24)', border: `1.5px solid ${GOLD}` }}>
+                                                <span className="text-[7px] xl:text-[8.5px] font-black text-[#033C47] tracking-tighter">{startGate.shortLabel}</span>
+                                            </div>
+                                        )}
+                                        {/* REVISI: setelah ditinggalkan, TIDAK ADA dekorasi START sama sekali — petak kembali jadi lorong biasa (#FFFBEB). */}
+                                        {finishTarget && (
+                                            <div className="w-[94%] h-[94%] rounded-md flex items-center justify-center leading-none relative" style={{ background: 'linear-gradient(180deg, #22A05A 0%, #166534 100%)', border: '1.5px solid #14532D', boxShadow: 'inset 0 0 6px rgba(255, 255, 255, 0.20), 0 1px 2px rgba(20, 83, 45, 0.25)' }}>
+                                                <span className="text-[6px] xl:text-[8px] font-black text-white tracking-tighter uppercase">FINISH</span>
+                                            </div>
+                                        )}
+                                        {!isWall && cellFlags.length > 0 && (
+                                            <div className="relative w-full h-full flex items-center justify-center">
+                                                {cellFlags.slice(-2).map((flag, idx) => {
+                                                    const owner = gameState.teams[flag.teamId];
+                                                    if (!owner) return null;
+                                                    return (
+                                                        <div key={flag.flagId} className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ zIndex: 4 + idx, transform: cellFlags.length > 1 ? `translate(${idx === 0 ? '-18%' : '18%'}, ${idx === 0 ? '-12%' : '12%'}) scale(0.82)` : 'none' }}>
+                                                            <MiniFlagSVG fill={owner.flagFill} stroke={owner.flagStroke} />
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })
+                        )}
+
+                        {teamsList.map((team, tIdx) => {
+                            if (!team.isPlaced || !team.currentPosition) return null;
+                            const pos = animatedPositions[team.teamId] || team.currentPosition;
+                            if (!pos) return null;
+                            const leftPercent = (pos.col / cols) * 100;
+                            const topPercent = (pos.row / rows) * 100;
+                            const isActive = gameState.activeTeamId === team.teamId;
+                            const isCelebrating = celebrationTeamId === team.teamId || team.teamStatus === 'Selesai';
+
+                            const sameCellTeams = teamsList.filter((other) => {
+                                if (!other.isPlaced || !other.currentPosition) return false;
+                                const oPos = animatedPositions[other.teamId] || other.currentPosition;
+                                return oPos && oPos.row === pos.row && oPos.col === pos.col;
+                            });
+                            const indexInCell = sameCellTeams.findIndex((t) => t.teamId === team.teamId);
+                            const offsetX = sameCellTeams.length > 1 ? (indexInCell - (sameCellTeams.length - 1) / 2) * 16 : 0;
+                            const offsetY = sameCellTeams.length > 1 ? (indexInCell - (sameCellTeams.length - 1) / 2) * 12 : 0;
+
+                            return (
+                                <div
+                                    key={team.teamId}
+                                    className="absolute pointer-events-none flex items-center justify-center"
+                                    style={{
+                                        width: `${100 / cols}%`, height: `${100 / rows}%`,
+                                        left: `${leftPercent}%`, top: `${topPercent}%`,
+                                        zIndex: isActive ? 15 + tIdx : 10 + tIdx,
+                                        transition: 'left 130ms linear, top 130ms linear',
+                                    }}
+                                >
+                                    <div
+                                        className="w-[94%] h-[94%] flex items-center justify-center"
+                                        style={{
+                                            transform: `translate(${offsetX}%, ${offsetY}%)`,
+                                            animation: 'mascotHop 130ms ease-in-out',
+                                        }}
+                                    >
+                                        <div
+                                            className="w-full h-full rounded-full flex items-center justify-center transition-transform duration-200"
+                                            style={{
+                                                transform: `scale(${isActive ? 1.12 : 1})`,
+                                                backgroundColor: '#FFF4C9',
+                                                border: `2px solid ${GOLD}`,
+                                                boxShadow: isCelebrating
+                                                    ? `0 0 0 2.5px ${GOLD}, 0 0 14px rgba(244, 196, 48, 0.9)`
+                                                    : isActive ? `0 0 10px ${team.accentGlow}` : '0 2px 5px rgba(11, 42, 46, 0.45)',
+                                            }}
+                                        >
+                                            <TeamMascot teamId={team.teamId} alt={team.teamName} />
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            );
+        };
+
+        const EndGameOverlay = ({ visible }) => {
+            if (!visible) return null;
+            return (
+                <div
+                    style={{
+                        position: 'fixed',
+                        inset: 0,
+                        zIndex: 9999,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        background: 'rgba(11, 42, 46, 0.28)',
+                        backdropFilter: 'blur(8px)',
+                        WebkitBackdropFilter: 'blur(8px)',
+                        animation: 'endGameFade 260ms ease-out forwards',
+                    }}
+                >
+                    <div
+                        style={{
+                            fontFamily: "'Montserrat', sans-serif",
+                            fontWeight: 800,
+                            fontSize: 'clamp(24px, 4.2vw, 56px)',
+                            letterSpacing: '0.14em',
+                            color: '#F4C430',
+                            textTransform: 'uppercase',
+                            textAlign: 'center',
+                            textShadow: '0 4px 24px rgba(0,0,0,0.65), 0 0 18px rgba(244,196,48,0.35)',
+                            padding: '0 24px',
+                        }}
+                    >
+                        GAME TELAH SELESAI
+                    </div>
+                </div>
+            );
+        };
+
+        function App() {
+            const [gameState, setGameState] = useState(() => loadPersistedGameState());
+            const [animatedPositions, setAnimatedPositions] = useState(() => {
+                const initial = loadPersistedGameState();
+                const out = {};
+                TEAM_IDS.forEach(id => {
+                    const t = initial.teams[id];
+                    out[id] = t.currentPosition ? { ...t.currentPosition } : { row: -1, col: -1 };
+                });
+                return out;
+            });
+            const [celebrationTeamId, setCelebrationTeamId] = useState(null);
+
+            const gameStateRef = useRef(gameState);
+            gameStateRef.current = gameState;
+            const animationTimersRef = useRef([]);
+
+            const clearScheduledAnimations = useCallback(() => {
+                animationTimersRef.current.forEach((id) => window.clearTimeout(id));
+                animationTimersRef.current = [];
+            }, []);
+
+            useEffect(() => {
+                try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(gameState)); } catch (err) { console.warn(err); }
+            }, [gameState]);
+
+            const animateTeamAlongSteps = useCallback((teamId, steps, reachedFinish, onComplete) => {
+                clearScheduledAnimations();
+                if (!Array.isArray(steps) || steps.length <= 1) {
+                    if (steps && steps[0]) setAnimatedPositions((prev) => ({ ...prev, [teamId]: { ...steps[0] } }));
+                    if (onComplete) onComplete();
+                    return;
+                }
+                const stepDelayMs = 135;
+                steps.forEach((pt, idx) => {
+                    if (idx === 0) return;
+                    const timerId = window.setTimeout(() => {
+                        setAnimatedPositions((prev) => ({ ...prev, [teamId]: { row: pt.row, col: pt.col } }));
+                        if (idx === steps.length - 1) {
+                            if (reachedFinish) {
+                                setCelebrationTeamId(teamId);
+                                const finishTimer = window.setTimeout(() => setCelebrationTeamId((curr) => (curr === teamId ? null : curr)), 2600);
+                                animationTimersRef.current.push(finishTimer);
+                            }
+                            if (onComplete) onComplete();
+                        }
+                    }, idx * stepDelayMs);
+                    animationTimersRef.current.push(timerId);
+                });
+            }, [clearScheduledAnimations]);
+
+            const applyControllerCommand = useCallback((rawPayload) => {
+                if (!rawPayload || typeof rawPayload !== 'object') return;
+                const type = rawPayload.type || rawPayload.action;
+                const current = gameStateRef.current;
+
+                if (type === 'SYNC_STATE' && rawPayload.state) {
+                    clearScheduledAnimations();
+                    const incoming = rawPayload.state;
+                    const nextTeams = { ...current.teams };
+                    if (incoming.teams) Object.keys(nextTeams).forEach((tId) => { if (incoming.teams[tId]) nextTeams[tId] = { ...nextTeams[tId], ...incoming.teams[tId] }; });
+                    const merged = { ...current, ...incoming, mazeConfiguration: current.mazeConfiguration, teams: nextTeams, flags: Array.isArray(incoming.flags) ? incoming.flags : current.flags, updatedAt: new Date().toISOString() };
+                    setGameState(merged);
+                    const nextAnimated = {};
+                    Object.keys(merged.teams).forEach(id => {
+                        const t = merged.teams[id];
+                        nextAnimated[id] = t.currentPosition ? { ...t.currentPosition } : { row: -1, col: -1 };
+                    });
+                    setAnimatedPositions(nextAnimated);
+                    return;
+                }
+
+                if (type === 'MOVE_TEAM') {
+                    if (current.gameStatus === 'ENDED' || current.gameStatus === 'FINISHED') return;
+                    const targetTeamId = rawPayload.teamId || current.activeTeamId;
+                    const result = computeSlidingMove(current, targetTeamId, rawPayload.direction);
+                    if (!result.moved) { setGameState(result.nextState); return; }
+                    const finalTeamState = result.nextState.teams[targetTeamId];
+                    const intermediateState = { ...result.nextState, flags: current.flags, teams: { ...result.nextState.teams, [targetTeamId]: { ...finalTeamState, currentPosition: { ...current.teams[targetTeamId].currentPosition } } } };
+                    setGameState(intermediateState);
+                    animateTeamAlongSteps(targetTeamId, result.pathSteps, result.reachedFinish, () => setGameState(result.nextState));
+                    return;
+                }
+
+                if (type === 'SET_ACTIVE_TEAM' && rawPayload.teamId && current.teams[rawPayload.teamId]) {
+                    setGameState({ ...current, activeTeamId: rawPayload.teamId, updatedAt: new Date().toISOString() });
+                    return;
+                }
+
+                if (type === 'ASSIGN_TEAM_CONFIG' && rawPayload.teamId) {
+                    const tId = rawPayload.teamId;
+                    const existingTeam = current.teams[tId];
+                    if (!existingTeam) return;
+                    const nextStartGate = rawPayload.selectedStart || existingTeam.selectedStart;
+                    if (!nextStartGate) return;
+                    const gateCoord = START_GATES[nextStartGate] || START_GATES['START 1'];
+                    const nextPos = rawPayload.currentPosition || { row: gateCoord.row, col: gateCoord.col };
+                    const updatedTeam = {
+                        ...existingTeam,
+                        teamName: rawPayload.teamName || existingTeam.teamName,
+                        selectedStart: nextStartGate,
+                        assignedFinish: rawPayload.assignedFinish || existingTeam.assignedFinish,
+                        currentPosition: nextPos,
+                        isPlaced: true,
+                        moveCount: typeof rawPayload.moveCount === 'number' ? rawPayload.moveCount : 0,
+                        maxMoves: Infinity,
+                        teamStatus: rawPayload.teamStatus || 'Menunggu Giliran',
+                    };
+                    setGameState({ ...current, teams: { ...current.teams, [tId]: updatedTeam }, updatedAt: new Date().toISOString() });
+                    setAnimatedPositions((prev) => ({ ...prev, [tId]: { ...nextPos } }));
+                    return;
+                }
+
+                if (type === 'UNPLACE_TEAM' && rawPayload.teamId && current.teams[rawPayload.teamId]) {
+                    const tId = rawPayload.teamId;
+                    const updatedTeam = { ...current.teams[tId], selectedStart: null, currentPosition: null, isPlaced: false, moveCount: 0, teamStatus: 'Belum Ditempatkan', rank: null };
+                    const stillExistsFlags = current.flags.filter(f => f.teamId !== tId);
+                    const newFinishOrder = (current.finishOrder || []).filter(id => id !== tId);
+                    setGameState({ ...current, teams: { ...current.teams, [tId]: updatedTeam }, activeTeamId: current.activeTeamId === tId ? null : current.activeTeamId, flags: stillExistsFlags, finishOrder: newFinishOrder, updatedAt: new Date().toISOString() });
+                    setAnimatedPositions((prev) => ({ ...prev, [tId]: { row: -1, col: -1 } }));
+                    return;
+                }
+
+                if (type === 'SET_DEDUCT_BLOCKED') {
+                    setGameState({ ...current, deductMoveOnBlocked: !!rawPayload.value, updatedAt: new Date().toISOString() });
+                    return;
+                }
+
+                if (type === 'UNDO_MOVE') {
+                    clearScheduledAnimations();
+                    const hist = Array.isArray(current.history) ? current.history : [];
+                    if (hist.length === 0) return;
+                    const snap = hist[hist.length - 1];
+                    const restored = {
+                        ...current,
+                        teams: snap.teams,
+                        flags: snap.flags,
+                        activeTeamId: snap.activeTeamId,
+                        gameStatus: snap.gameStatus,
+                        finishOrder: Array.isArray(snap.finishOrder) ? snap.finishOrder : [],
+                        history: hist.slice(0, -1),
+                        updatedAt: new Date().toISOString(),
+                    };
+                    setGameState(restored);
+                    const nextAnimated = {};
+                    Object.keys(restored.teams).forEach(id => {
+                        const t = restored.teams[id];
+                        nextAnimated[id] = t.currentPosition ? { ...t.currentPosition } : { row: -1, col: -1 };
+                    });
+                    setAnimatedPositions(nextAnimated);
+                    setCelebrationTeamId(null);
+                    return;
+                }
+
+                if (type === 'END_GAME') {
+                    setGameState({ ...current, gameStatus: 'ENDED', updatedAt: new Date().toISOString() });
+                    return;
+                }
+
+                if (type === 'RESET_GAME') {
+                    clearScheduledAnimations();
+                    const fresh = createInitialGameState();
+                    if (typeof rawPayload.deductMoveOnBlocked === 'boolean') fresh.deductMoveOnBlocked = rawPayload.deductMoveOnBlocked;
+                    setCelebrationTeamId(null);
+                    setGameState(fresh);
+                    const nextAnimated = {};
+                    Object.keys(fresh.teams).forEach(id => { nextAnimated[id] = { row: -1, col: -1 }; });
+                    setAnimatedPositions(nextAnimated);
+                    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh)); } catch (err) {}
+                }
+            }, [animateTeamAlongSteps, clearScheduledAnimations]);
+
+            useEffect(() => {
+                let channel = null;
+                try {
+                    if ('BroadcastChannel' in window) {
+                        channel = new window.BroadcastChannel(BROADCAST_CHANNEL_NAME);
+                        channel.onmessage = (event) => {
+                            const data = event.data;
+                            if (data && data.type === 'CONTROLLER_HEARTBEAT_REQUEST') {
+                                try { channel.postMessage({ type: 'PUBLIC_DISPLAY_HEARTBEAT', state: gameStateRef.current }); } catch (e) {}
+                                return;
+                            }
+                            applyControllerCommand(data);
+                        };
+                    }
+                } catch (err) {}
+
+                const handleWindowMessage = (event) => {
+                    if (event.data && event.data.type === 'CONTROLLER_HEARTBEAT_REQUEST') {
+                        try { if (channel) channel.postMessage({ type: 'PUBLIC_DISPLAY_HEARTBEAT', state: gameStateRef.current }); } catch (e) {}
+                        return;
+                    }
+                    if (event.data && (event.data.type || event.data.action)) applyControllerCommand(event.data);
+                };
+                const handleStorageEvent = (event) => {
+                    if (event.key === STORAGE_KEY && event.newValue) {
+                        try {
+                            const parsed = JSON.parse(event.newValue);
+                            if (parsed && parsed.teams) {
+                                setGameState(parsed);
+                                const nextAnimated = {};
+                                Object.keys(parsed.teams).forEach(id => {
+                                    const t = parsed.teams[id];
+                                    nextAnimated[id] = t.currentPosition ? { ...t.currentPosition } : { row: -1, col: -1 };
+                                });
+                                setAnimatedPositions(nextAnimated);
+                            }
+                        } catch (err) {}
+                    }
+                };
+
+                window.addEventListener('message', handleWindowMessage);
+                window.addEventListener('storage', handleStorageEvent);
+                window.GEMARAYA_PUBLIC_DISPLAY = { dispatch: applyControllerCommand, getState: () => gameStateRef.current, validation: MAZE_VALIDATION_REPORT };
+
+                let heartbeatTimer = null;
+                try {
+                    heartbeatTimer = window.setInterval(() => {
+                        try { if (channel) channel.postMessage({ type: 'PUBLIC_DISPLAY_HEARTBEAT', state: gameStateRef.current }); } catch (e) {}
+                    }, 3000);
+                } catch (e) {}
+
+                return () => {
+                    clearScheduledAnimations();
+                    if (heartbeatTimer) window.clearInterval(heartbeatTimer);
+                    if (channel) channel.close();
+                    window.removeEventListener('message', handleWindowMessage);
+                    window.removeEventListener('storage', handleStorageEvent);
+                };
+            }, [applyControllerCommand, clearScheduledAnimations]);
+
+            const handleCycleStartGate = useCallback(() => { /* penempatan hanya via controller */ }, []);
+
+            const teamA = gameState.teams.TEAM_A;
+            const teamB = gameState.teams.TEAM_B;
+            const teamC = gameState.teams.TEAM_C;
+            const teamD = gameState.teams.TEAM_D;
+
+            return (
+                <div className="w-screen h-screen overflow-hidden flex items-center justify-center select-none" style={{ backgroundColor: PALETTE.darkNavyTeal }}>
+                    <div className="relative overflow-hidden shadow-2xl" style={{ width: 'min(100vw, calc(100vh * (16 / 9)))', height: 'min(100vh, calc(100vw * (9 / 16)))', aspectRatio: '16 / 9' }}>
+                        <img src="lapisan1.webp" alt="Background" className="absolute inset-0 w-full h-full object-cover pointer-events-none" style={{ zIndex: 0 }} />
+
+                        <div className="absolute inset-0 flex flex-col justify-between" style={{ zIndex: 10, paddingTop: '7.6%', paddingBottom: '4.4%', paddingLeft: '5.6%', paddingRight: '5.6%' }}>
+                            <div className="relative w-full h-full rounded-[22px] p-4 xl:p-6 flex flex-col justify-between" style={{ background: 'linear-gradient(180deg, rgba(11, 42, 46, 0.72) 0%, rgba(18, 74, 77, 0.64) 55%, rgba(31, 107, 102, 0.58) 100%)', border: `1.5px solid ${GOLD}`, boxShadow: '0 20px 50px rgba(0, 0, 0, 0.55)', backdropFilter: 'blur(4px)' }}>
+                                <div className="flex-1 min-h-0 grid grid-cols-12 gap-4 xl:gap-6 items-stretch">
+                                    <div className="col-span-3 flex flex-col justify-between gap-4 xl:gap-5 min-h-0">
+                                        <div className="flex-1 min-h-0 flex flex-col justify-center"><TeamCard team={teamA} isActive={gameState.activeTeamId === 'TEAM_A'} positionSlot="top-left" onSelectStart={handleCycleStartGate} /></div>
+                                        <div className="flex-1 min-h-0 flex flex-col justify-center"><TeamCard team={teamB} isActive={gameState.activeTeamId === 'TEAM_B'} positionSlot="bottom-left" onSelectStart={handleCycleStartGate} /></div>
+                                    </div>
+                                    <div className="col-span-6 flex items-center justify-center min-h-0 h-full">
+                                        <MazeBoard gameState={gameState} animatedPositions={animatedPositions} celebrationTeamId={celebrationTeamId} />
+                                    </div>
+                                    <div className="col-span-3 flex flex-col justify-between gap-4 xl:gap-5 min-h-0">
+                                        <div className="flex-1 min-h-0 flex flex-col justify-center"><TeamCard team={teamC} isActive={gameState.activeTeamId === 'TEAM_C'} positionSlot="top-right" onSelectStart={handleCycleStartGate} /></div>
+                                        <div className="flex-1 min-h-0 flex flex-col justify-center"><TeamCard team={teamD} isActive={gameState.activeTeamId === 'TEAM_D'} positionSlot="bottom-right" onSelectStart={handleCycleStartGate} /></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <img src="lapisan2.webp" alt="Overlay" className="absolute inset-0 w-full h-full object-cover pointer-events-none" style={{ zIndex: 20 }} />
+                    </div>
+
+                    <EndGameOverlay visible={gameState.gameStatus === 'ENDED'} />
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
