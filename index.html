@@ -30,11 +30,32 @@
             0% { background-position: -200% 0; }
             100% { background-position: 200% 0; }
         }
-        @keyframes mascotHop {
-            0%   { transform: translateY(0) scale(1); }
-            35%  { transform: translateY(-38%) scale(1.06); }
-            70%  { transform: translateY(4%) scale(0.96); }
-            100% { transform: translateY(0) scale(1); }
+        /* --- Hopping animation per arah ---
+           Semua varian tetap berupa lompatan kecil (translateY dominan),
+           hanya dorongan horizontal/vertikal sedikit berbeda agar arah gerak terasa. */
+        @keyframes hopUp {
+            0%   { transform: translate(0, 0) scale(1); }
+            35%  { transform: translate(0, -38%) scale(1.06); }
+            70%  { transform: translate(0, 4%) scale(0.96); }
+            100% { transform: translate(0, 0) scale(1); }
+        }
+        @keyframes hopDown {
+            0%   { transform: translate(0, 0) scale(1); }
+            35%  { transform: translate(0, 38%) scale(1.06); }
+            70%  { transform: translate(0, -4%) scale(0.96); }
+            100% { transform: translate(0, 0) scale(1); }
+        }
+        @keyframes hopLeft {
+            0%   { transform: translate(0, 0) scale(1); }
+            35%  { transform: translate(-38%, -8%) scale(1.06); }
+            70%  { transform: translate(4%, 2%) scale(0.96); }
+            100% { transform: translate(0, 0) scale(1); }
+        }
+        @keyframes hopRight {
+            0%   { transform: translate(0, 0) scale(1); }
+            35%  { transform: translate(38%, -8%) scale(1.06); }
+            70%  { transform: translate(-4%, 2%) scale(0.96); }
+            100% { transform: translate(0, 0) scale(1); }
         }
         @keyframes endGameFade {
             0% { opacity: 0; }
@@ -105,6 +126,12 @@
         };
 
         const TEAM_IDS = ['TEAM_A', 'TEAM_B', 'TEAM_C', 'TEAM_D'];
+        const DEFAULT_TEAM_NAMES = {
+            TEAM_A: 'Tim A',
+            TEAM_B: 'Tim B',
+            TEAM_C: 'Tim C',
+            TEAM_D: 'Tim D',
+        };
 
         function verifySlidingMazeSolvability(grid) {
             const rows = grid.length;
@@ -143,10 +170,10 @@
 
         function createInitialTeams() {
             return {
-                TEAM_A: { teamId: 'TEAM_A', teamName: 'Tim A', teamColor: 'Merah', primaryColor: '#E04836', accentGlow: 'rgba(224, 72, 54, 0.55)', flagFill: '#E04836', flagStroke: '#F4F1E8', avatar: 'FOX', selectedStart: null, assignedFinish: 'ANY_TOP_FINISH', currentPosition: null, isPlaced: false, moveCount: 0, maxMoves: Infinity, teamStatus: 'Belum Ditempatkan', rank: null },
-                TEAM_B: { teamId: 'TEAM_B', teamName: 'Tim B', teamColor: 'Kuning', primaryColor: '#F4C430', accentGlow: 'rgba(244, 196, 48, 0.55)', flagFill: '#F4C430', flagStroke: '#0B2A2E', avatar: 'LION', selectedStart: null, assignedFinish: 'ANY_TOP_FINISH', currentPosition: null, isPlaced: false, moveCount: 0, maxMoves: Infinity, teamStatus: 'Belum Ditempatkan', rank: null },
-                TEAM_C: { teamId: 'TEAM_C', teamName: 'Tim C', teamColor: 'Hijau', primaryColor: '#22A06B', accentGlow: 'rgba(34, 160, 107, 0.55)', flagFill: '#22A06B', flagStroke: '#F4F1E8', avatar: 'FROG', selectedStart: null, assignedFinish: 'ANY_TOP_FINISH', currentPosition: null, isPlaced: false, moveCount: 0, maxMoves: Infinity, teamStatus: 'Belum Ditempatkan', rank: null },
-                TEAM_D: { teamId: 'TEAM_D', teamName: 'Tim D', teamColor: 'Biru', primaryColor: '#3B82F6', accentGlow: 'rgba(59, 130, 246, 0.55)', flagFill: '#3B82F6', flagStroke: '#F4F1E8', avatar: 'OWL', selectedStart: null, assignedFinish: 'ANY_TOP_FINISH', currentPosition: null, isPlaced: false, moveCount: 0, maxMoves: Infinity, teamStatus: 'Belum Ditempatkan', rank: null },
+                TEAM_A: { teamId: 'TEAM_A', teamName: DEFAULT_TEAM_NAMES.TEAM_A, teamColor: 'Merah', primaryColor: '#E04836', accentGlow: 'rgba(224, 72, 54, 0.55)', flagFill: '#E04836', flagStroke: '#F4F1E8', avatar: 'FOX', selectedStart: null, assignedFinish: 'ANY_TOP_FINISH', currentPosition: null, isPlaced: false, moveCount: 0, maxMoves: Infinity, teamStatus: 'Belum Ditempatkan', rank: null },
+                TEAM_B: { teamId: 'TEAM_B', teamName: DEFAULT_TEAM_NAMES.TEAM_B, teamColor: 'Kuning', primaryColor: '#F4C430', accentGlow: 'rgba(244, 196, 48, 0.55)', flagFill: '#F4C430', flagStroke: '#0B2A2E', avatar: 'LION', selectedStart: null, assignedFinish: 'ANY_TOP_FINISH', currentPosition: null, isPlaced: false, moveCount: 0, maxMoves: Infinity, teamStatus: 'Belum Ditempatkan', rank: null },
+                TEAM_C: { teamId: 'TEAM_C', teamName: DEFAULT_TEAM_NAMES.TEAM_C, teamColor: 'Hijau', primaryColor: '#22A06B', accentGlow: 'rgba(34, 160, 107, 0.55)', flagFill: '#22A06B', flagStroke: '#F4F1E8', avatar: 'FROG', selectedStart: null, assignedFinish: 'ANY_TOP_FINISH', currentPosition: null, isPlaced: false, moveCount: 0, maxMoves: Infinity, teamStatus: 'Belum Ditempatkan', rank: null },
+                TEAM_D: { teamId: 'TEAM_D', teamName: DEFAULT_TEAM_NAMES.TEAM_D, teamColor: 'Biru', primaryColor: '#3B82F6', accentGlow: 'rgba(59, 130, 246, 0.55)', flagFill: '#3B82F6', flagStroke: '#F4F1E8', avatar: 'OWL', selectedStart: null, assignedFinish: 'ANY_TOP_FINISH', currentPosition: null, isPlaced: false, moveCount: 0, maxMoves: Infinity, teamStatus: 'Belum Ditempatkan', rank: null },
             };
         }
 
@@ -188,9 +215,13 @@
                     const savedTeam = parsed.teams[teamId] || {};
                     const gateKey = START_GATES[savedTeam.selectedStart] ? savedTeam.selectedStart : null;
                     const placed = !!gateKey && !!savedTeam.currentPosition && savedTeam.isPlaced !== false;
+                    const savedName = typeof savedTeam.teamName === 'string' && savedTeam.teamName.trim().length > 0
+                        ? savedTeam.teamName
+                        : DEFAULT_TEAM_NAMES[teamId];
                     mergedTeams[teamId] = {
                         ...fresh.teams[teamId],
                         ...savedTeam,
+                        teamName: savedName,
                         selectedStart: placed ? gateKey : null,
                         currentPosition: placed ? { row: savedTeam.currentPosition.row, col: savedTeam.currentPosition.col } : null,
                         isPlaced: placed,
@@ -396,6 +427,7 @@
             const notPlaced = !team.isPlaced;
             const showRank = typeof team.rank === 'number' && team.rank > 0;
             const hasMoved = typeof team.moveCount === 'number' && team.moveCount > 0;
+            const displayName = team.teamName || team.teamId;
 
             return (
                 <div
@@ -412,14 +444,14 @@
                     }}
                 >
                     <h2 className="text-xl xl:text-2xl font-black tracking-wide uppercase text-center leading-tight" style={{ color: '#F4F1E8' }}>
-                        {team.teamName}
+                        {displayName}
                     </h2>
 
                     <div
                         className="w-20 h-20 xl:w-24 xl:h-24 flex items-center justify-center p-1 my-1 transition-transform duration-300"
                         style={{ transform: isActive ? 'scale(1.06)' : 'scale(1)', opacity: notPlaced ? 0.35 : 1 }}
                     >
-                        <TeamMascot teamId={team.teamId} alt={team.teamName} />
+                        <TeamMascot teamId={team.teamId} alt={displayName} />
                     </div>
 
                     {showRank ? (
@@ -456,7 +488,9 @@
             );
         };
 
-        const MazeBoard = ({ gameState, animatedPositions, celebrationTeamId }) => {
+        // MazeBoard menerima `hopState` — objek { [teamId]: { direction, token } }.
+        // Hanya tim yang token-nya berubah akan me-restart animasi lompat.
+        const MazeBoard = ({ gameState, animatedPositions, celebrationTeamId, hopState }) => {
             const { grid, rows, cols } = gameState.mazeConfiguration;
             const teamsList = Object.values(gameState.teams);
 
@@ -473,7 +507,6 @@
             const finishByCoord = new Map();
             Object.values(FINISH_TARGETS).forEach((target) => finishByCoord.set(`${target.row},${target.col}`, target));
 
-            // Precompute gate yang sudah ditinggalkan (owner team moveCount > 0)
             const occupiedGateIds = new Set();
             teamsList.forEach(t => {
                 if (t.isPlaced && t.selectedStart && typeof t.moveCount === 'number' && t.moveCount > 0) {
@@ -513,7 +546,6 @@
                                                 <span className="text-[7px] xl:text-[8.5px] font-black text-[#033C47] tracking-tighter">{startGate.shortLabel}</span>
                                             </div>
                                         )}
-                                        {/* REVISI: setelah ditinggalkan, TIDAK ADA dekorasi START sama sekali — petak kembali jadi lorong biasa (#FFFBEB). */}
                                         {finishTarget && (
                                             <div className="w-[94%] h-[94%] rounded-md flex items-center justify-center leading-none relative" style={{ background: 'linear-gradient(180deg, #22A05A 0%, #166534 100%)', border: '1.5px solid #14532D', boxShadow: 'inset 0 0 6px rgba(255, 255, 255, 0.20), 0 1px 2px rgba(20, 83, 45, 0.25)' }}>
                                                 <span className="text-[6px] xl:text-[8px] font-black text-white tracking-tighter uppercase">FINISH</span>
@@ -546,6 +578,13 @@
                             const isActive = gameState.activeTeamId === team.teamId;
                             const isCelebrating = celebrationTeamId === team.teamId || team.teamStatus === 'Selesai';
 
+                            const hop = hopState ? hopState[team.teamId] : null;
+                            const hopDirection = hop && hop.direction ? hop.direction : null;
+                            const hopToken = hop && hop.token ? hop.token : 0;
+                            const animName = hopDirection
+                                ? ({ up:'hopUp', down:'hopDown', left:'hopLeft', right:'hopRight' }[hopDirection] || 'hopUp')
+                                : null;
+
                             const sameCellTeams = teamsList.filter((other) => {
                                 if (!other.isPlaced || !other.currentPosition) return false;
                                 const oPos = animatedPositions[other.teamId] || other.currentPosition;
@@ -566,11 +605,16 @@
                                         transition: 'left 130ms linear, top 130ms linear',
                                     }}
                                 >
+                                    {/* Wrapper hop:
+                                        - Hanya tim yang punya hopDirection/token akan men-dapat `animation`.
+                                        - `key` disisipi hopToken agar animasi re-mount (restart) hanya untuk tim ini.
+                                        - Tim lain: animationName = null, sehingga diam di posisi. */}
                                     <div
+                                        key={`${team.teamId}-${hopToken}`}
                                         className="w-[94%] h-[94%] flex items-center justify-center"
                                         style={{
                                             transform: `translate(${offsetX}%, ${offsetY}%)`,
-                                            animation: 'mascotHop 130ms ease-in-out',
+                                            animation: animName ? `${animName} 130ms ease-in-out` : 'none',
                                         }}
                                     >
                                         <div
@@ -584,7 +628,7 @@
                                                     : isActive ? `0 0 10px ${team.accentGlow}` : '0 2px 5px rgba(11, 42, 46, 0.45)',
                                             }}
                                         >
-                                            <TeamMascot teamId={team.teamId} alt={team.teamName} />
+                                            <TeamMascot teamId={team.teamId} alt={team.teamName || team.teamId} />
                                         </div>
                                     </div>
                                 </div>
@@ -595,41 +639,68 @@
             );
         };
 
-        const EndGameOverlay = ({ visible }) => {
+        const MazeEndOverlay = ({ visible }) => {
             if (!visible) return null;
             return (
                 <div
                     style={{
-                        position: 'fixed',
+                        position: 'absolute',
                         inset: 0,
-                        zIndex: 9999,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        background: 'rgba(11, 42, 46, 0.28)',
-                        backdropFilter: 'blur(8px)',
-                        WebkitBackdropFilter: 'blur(8px)',
+                        zIndex: 40,
+                        borderRadius: '16px',
+                        overflow: 'hidden',
                         animation: 'endGameFade 260ms ease-out forwards',
+                        pointerEvents: 'none',
                     }}
                 >
                     <div
                         style={{
-                            fontFamily: "'Montserrat', sans-serif",
-                            fontWeight: 800,
-                            fontSize: 'clamp(24px, 4.2vw, 56px)',
-                            letterSpacing: '0.14em',
-                            color: '#F4C430',
-                            textTransform: 'uppercase',
-                            textAlign: 'center',
-                            textShadow: '0 4px 24px rgba(0,0,0,0.65), 0 0 18px rgba(244,196,48,0.35)',
-                            padding: '0 24px',
+                            position: 'absolute',
+                            inset: 0,
+                            backdropFilter: 'blur(8px)',
+                            WebkitBackdropFilter: 'blur(8px)',
+                            background: 'rgba(11, 42, 46, 0.22)',
+                        }}
+                    />
+                    <div
+                        style={{
+                            position: 'absolute',
+                            inset: 0,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            padding: '0 16px',
                         }}
                     >
-                        GAME TELAH SELESAI
+                        <div
+                            style={{
+                                fontFamily: "'Montserrat', sans-serif",
+                                fontWeight: 800,
+                                fontSize: 'clamp(20px, 3.4vw, 46px)',
+                                letterSpacing: '0.14em',
+                                color: '#F4C430',
+                                textTransform: 'uppercase',
+                                textAlign: 'center',
+                                textShadow: '0 4px 24px rgba(0,0,0,0.7), 0 0 18px rgba(244,196,48,0.4)',
+                            }}
+                        >
+                            GAME TELAH SELESAI
+                        </div>
                     </div>
                 </div>
             );
         };
+
+        // Helper: hitung arah hop dari step sebelumnya ke step berikutnya.
+        function computeHopDirection(prev, next) {
+            if (!prev || !next) return 'up';
+            const dr = next.row - prev.row;
+            const dc = next.col - prev.col;
+            if (Math.abs(dr) >= Math.abs(dc)) {
+                return dr < 0 ? 'up' : (dr > 0 ? 'down' : 'up');
+            }
+            return dc < 0 ? 'left' : 'right';
+        }
 
         function App() {
             const [gameState, setGameState] = useState(() => loadPersistedGameState());
@@ -644,6 +715,14 @@
             });
             const [celebrationTeamId, setCelebrationTeamId] = useState(null);
 
+            // Per-team hop state — hanya tim yang bergerak yang punya `direction` aktif.
+            // Token di-increment tiap langkah agar wrapper me-restart animasi.
+            const [hopState, setHopState] = useState(() => {
+                const out = {};
+                TEAM_IDS.forEach(id => { out[id] = { direction: null, token: 0 }; });
+                return out;
+            });
+
             const gameStateRef = useRef(gameState);
             gameStateRef.current = gameState;
             const animationTimersRef = useRef([]);
@@ -657,24 +736,46 @@
                 try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(gameState)); } catch (err) { console.warn(err); }
             }, [gameState]);
 
+            // Animasi hanya dijalankan untuk `teamId` yang menerima MOVE_TEAM.
             const animateTeamAlongSteps = useCallback((teamId, steps, reachedFinish, onComplete) => {
                 clearScheduledAnimations();
                 if (!Array.isArray(steps) || steps.length <= 1) {
                     if (steps && steps[0]) setAnimatedPositions((prev) => ({ ...prev, [teamId]: { ...steps[0] } }));
+                    // Hentikan hop tim ini (tidak ada langkah)
+                    setHopState((prev) => ({
+                        ...prev,
+                        [teamId]: { direction: null, token: (prev[teamId]?.token || 0) + 1 },
+                    }));
                     if (onComplete) onComplete();
                     return;
                 }
                 const stepDelayMs = 135;
                 steps.forEach((pt, idx) => {
                     if (idx === 0) return;
+                    const prevPt = steps[idx - 1];
+                    const dir = computeHopDirection(prevPt, pt);
                     const timerId = window.setTimeout(() => {
+                        // Update posisi tim ini SAJA
                         setAnimatedPositions((prev) => ({ ...prev, [teamId]: { row: pt.row, col: pt.col } }));
+                        // Trigger hop HANYA untuk tim ini dengan arah sesuai gerak
+                        setHopState((prev) => ({
+                            ...prev,
+                            [teamId]: { direction: dir, token: (prev[teamId]?.token || 0) + 1 },
+                        }));
                         if (idx === steps.length - 1) {
                             if (reachedFinish) {
                                 setCelebrationTeamId(teamId);
                                 const finishTimer = window.setTimeout(() => setCelebrationTeamId((curr) => (curr === teamId ? null : curr)), 2600);
                                 animationTimersRef.current.push(finishTimer);
                             }
+                            // Setelah animasi selesai, kosongkan direction tim ini.
+                            const stopTimer = window.setTimeout(() => {
+                                setHopState((prev) => ({
+                                    ...prev,
+                                    [teamId]: { direction: null, token: prev[teamId]?.token || 0 },
+                                }));
+                            }, stepDelayMs + 30);
+                            animationTimersRef.current.push(stopTimer);
                             if (onComplete) onComplete();
                         }
                     }, idx * stepDelayMs);
@@ -700,12 +801,23 @@
                         nextAnimated[id] = t.currentPosition ? { ...t.currentPosition } : { row: -1, col: -1 };
                     });
                     setAnimatedPositions(nextAnimated);
+                    // Reset hop semua tim — sinkronisasi tidak boleh memicu animasi hop.
+                    setHopState((prev) => {
+                        const out = {};
+                        TEAM_IDS.forEach(id => {
+                            out[id] = { direction: null, token: (prev[id]?.token || 0) + 1 };
+                        });
+                        return out;
+                    });
                     return;
                 }
 
                 if (type === 'MOVE_TEAM') {
-                    if (current.gameStatus === 'ENDED' || current.gameStatus === 'FINISHED') return;
+                    if (current.gameStatus === 'ENDED') return;
                     const targetTeamId = rawPayload.teamId || current.activeTeamId;
+                    const targetTeam = targetTeamId ? current.teams[targetTeamId] : null;
+                    if (!targetTeam) return;
+                    if (targetTeam.teamStatus === 'Selesai') return;
                     const result = computeSlidingMove(current, targetTeamId, rawPayload.direction);
                     if (!result.moved) { setGameState(result.nextState); return; }
                     const finalTeamState = result.nextState.teams[targetTeamId];
@@ -716,7 +828,17 @@
                 }
 
                 if (type === 'SET_ACTIVE_TEAM' && rawPayload.teamId && current.teams[rawPayload.teamId]) {
+                    // Memilih tim TIDAK memicu hop. Hanya update activeTeamId.
                     setGameState({ ...current, activeTeamId: rawPayload.teamId, updatedAt: new Date().toISOString() });
+                    return;
+                }
+
+                if (type === 'RENAME_TEAM' && rawPayload.teamId && current.teams[rawPayload.teamId]) {
+                    const tId = rawPayload.teamId;
+                    const newName = typeof rawPayload.teamName === 'string' ? rawPayload.teamName.trim() : '';
+                    if (!newName) return;
+                    const updatedTeam = { ...current.teams[tId], teamName: newName.slice(0, 40) };
+                    setGameState({ ...current, teams: { ...current.teams, [tId]: updatedTeam }, updatedAt: new Date().toISOString() });
                     return;
                 }
 
@@ -741,6 +863,8 @@
                     };
                     setGameState({ ...current, teams: { ...current.teams, [tId]: updatedTeam }, updatedAt: new Date().toISOString() });
                     setAnimatedPositions((prev) => ({ ...prev, [tId]: { ...nextPos } }));
+                    // Reset hop untuk tim ini (tidak animasi saat penempatan)
+                    setHopState((prev) => ({ ...prev, [tId]: { direction: null, token: (prev[tId]?.token || 0) + 1 } }));
                     return;
                 }
 
@@ -751,6 +875,7 @@
                     const newFinishOrder = (current.finishOrder || []).filter(id => id !== tId);
                     setGameState({ ...current, teams: { ...current.teams, [tId]: updatedTeam }, activeTeamId: current.activeTeamId === tId ? null : current.activeTeamId, flags: stillExistsFlags, finishOrder: newFinishOrder, updatedAt: new Date().toISOString() });
                     setAnimatedPositions((prev) => ({ ...prev, [tId]: { row: -1, col: -1 } }));
+                    setHopState((prev) => ({ ...prev, [tId]: { direction: null, token: (prev[tId]?.token || 0) + 1 } }));
                     return;
                 }
 
@@ -782,6 +907,12 @@
                     });
                     setAnimatedPositions(nextAnimated);
                     setCelebrationTeamId(null);
+                    // Undo tidak memicu hop.
+                    setHopState((prev) => {
+                        const out = {};
+                        TEAM_IDS.forEach(id => { out[id] = { direction: null, token: (prev[id]?.token || 0) + 1 }; });
+                        return out;
+                    });
                     return;
                 }
 
@@ -799,6 +930,12 @@
                     const nextAnimated = {};
                     Object.keys(fresh.teams).forEach(id => { nextAnimated[id] = { row: -1, col: -1 }; });
                     setAnimatedPositions(nextAnimated);
+                    // Reset hop semua tim.
+                    setHopState(() => {
+                        const out = {};
+                        TEAM_IDS.forEach(id => { out[id] = { direction: null, token: 0 }; });
+                        return out;
+                    });
                     try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh)); } catch (err) {}
                 }
             }, [animateTeamAlongSteps, clearScheduledAnimations]);
@@ -869,6 +1006,7 @@
             const teamB = gameState.teams.TEAM_B;
             const teamC = gameState.teams.TEAM_C;
             const teamD = gameState.teams.TEAM_D;
+            const isEnded = gameState.gameStatus === 'ENDED';
 
             return (
                 <div className="w-screen h-screen overflow-hidden flex items-center justify-center select-none" style={{ backgroundColor: PALETTE.darkNavyTeal }}>
@@ -883,7 +1021,15 @@
                                         <div className="flex-1 min-h-0 flex flex-col justify-center"><TeamCard team={teamB} isActive={gameState.activeTeamId === 'TEAM_B'} positionSlot="bottom-left" onSelectStart={handleCycleStartGate} /></div>
                                     </div>
                                     <div className="col-span-6 flex items-center justify-center min-h-0 h-full">
-                                        <MazeBoard gameState={gameState} animatedPositions={animatedPositions} celebrationTeamId={celebrationTeamId} />
+                                        <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                            <MazeBoard
+                                                gameState={gameState}
+                                                animatedPositions={animatedPositions}
+                                                celebrationTeamId={celebrationTeamId}
+                                                hopState={hopState}
+                                            />
+                                            <MazeEndOverlay visible={isEnded} />
+                                        </div>
                                     </div>
                                     <div className="col-span-3 flex flex-col justify-between gap-4 xl:gap-5 min-h-0">
                                         <div className="flex-1 min-h-0 flex flex-col justify-center"><TeamCard team={teamC} isActive={gameState.activeTeamId === 'TEAM_C'} positionSlot="top-right" onSelectStart={handleCycleStartGate} /></div>
@@ -895,8 +1041,6 @@
 
                         <img src="lapisan2.webp" alt="Overlay" className="absolute inset-0 w-full h-full object-cover pointer-events-none" style={{ zIndex: 20 }} />
                     </div>
-
-                    <EndGameOverlay visible={gameState.gameStatus === 'ENDED'} />
                 </div>
             );
         }
